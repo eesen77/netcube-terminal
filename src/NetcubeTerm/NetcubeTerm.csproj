@@ -9,7 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>NetcubeTerm</RootNamespace>
     <AssemblyName>NetcubeTerm</AssemblyName>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Company>NetCube</Company>
     <Copyright>© 2026 NetCube</Copyright>
     <Product>Netcube Term</Product>
@@ -43,6 +43,7 @@
     <Resource Include="Assets\app.ico" />
     <EmbeddedResource Include="Assets\en.txt" LogicalName="en.txt" />
     <EmbeddedResource Include="Assets\config.xshd" LogicalName="config.xshd" />
+    <EmbeddedResource Include="Assets\intent\**" LogicalName="intent/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets\terminal\**" LogicalName="terminal/%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll" LogicalName="native/WebView2Loader.dll" Visible="false" />
   </ItemGroup>

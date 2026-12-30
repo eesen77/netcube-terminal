@@ -15,7 +15,7 @@ namespace NetcubeTerm.Core
         private const string VaultEntry = "vault.ncv";
         private const int KeepAutomatic = 10;
 
-        public static void Create(string vaultPath, string? logDir, string target, string? configDir = null)
+        public static void Create(string vaultPath, string? logDir, string target, string? configDir = null, string? planDir = null)
         {
             var tmp = target + ".tmp";
             try
@@ -25,6 +25,7 @@ namespace NetcubeTerm.Core
                     Add(zip, vaultPath, VaultEntry);
                     if (logDir != null && Directory.Exists(logDir)) foreach (var f in Directory.GetFiles(logDir, "*.nclog")) Add(zip, f, "logs/" + Path.GetFileName(f));
                     if (configDir != null && Directory.Exists(configDir)) foreach (var f in Directory.GetFiles(configDir, "*.nclog")) Add(zip, f, "configs/" + Path.GetFileName(f));
+                    if (planDir != null && Directory.Exists(planDir)) foreach (var f in Directory.GetFiles(planDir, "*.nclog")) Add(zip, f, "plans/" + Path.GetFileName(f));
                 }
                 if (File.Exists(target)) File.Delete(target);
                 File.Move(tmp, target);

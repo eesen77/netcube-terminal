@@ -69,16 +69,16 @@ namespace NetcubeTerm.Views
 
         private static readonly Dictionary<string, string> Mime = new() { [".html"] = "text/html; charset=utf-8", [".js"] = "text/javascript; charset=utf-8", [".css"] = "text/css; charset=utf-8" };
 
-        /// <summary>Answers every request of the terminal page from the exe; nothing reaches the network.</summary>
-        private static void Serve(CoreWebView2 core)
+        /// <summary>Answers every request of a built-in page from the exe; nothing reaches the network.</summary>
+        internal static void Serve(CoreWebView2 core, string origin, string folder, string headers = "", Func<string, byte[]?>? made = null)
         {
-            core.AddWebResourceRequestedFilter(Origin + "*", CoreWebView2WebResourceContext.All);
+            core.AddWebResourceRequestedFilter(origin + "*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += (_, a) =>
             {
                 var name = Path.GetFileName(new Uri(a.Request.Uri).AbsolutePath);
-                var bytes = Mime.TryGetValue(Path.GetExtension(name), out var type) ? Embedded.Read("terminal/" + name) : null;
+                var bytes = Mime.TryGetValue(Path.GetExtension(name), out var type) ? made?.Invoke(name) ?? Embedded.Read(folder + "/" + name) : null;
                 a.Response = bytes == null ? core.Environment.CreateWebResourceResponse(null, 404, "Not Found", "")
-                    : core.Environment.CreateWebResourceResponse(new MemoryStream(bytes), 200, "OK", $"Content-Type: {type}\r\nCache-Control: no-store");
+                    : core.Environment.CreateWebResourceResponse(new MemoryStream(bytes), 200, "OK", $"Content-Type: {type}\r\nCache-Control: no-store{headers}");
             };
         }
 
@@ -102,7 +102,7 @@ namespace NetcubeTerm.Views
             var set = core.Settings;
             set.AreDefaultContextMenusEnabled = set.AreDevToolsEnabled = set.AreBrowserAcceleratorKeysEnabled = set.IsZoomControlEnabled = set.IsStatusBarEnabled = false;
             set.IsGeneralAutofillEnabled = set.IsPasswordAutosaveEnabled = set.AreHostObjectsAllowed = false;
-            Serve(core);
+            Serve(core, Origin, "terminal");
             core.NavigationStarting += (_, a) => { if (!a.Uri.StartsWith(Origin, StringComparison.Ordinal)) a.Cancel = true; };
             core.NewWindowRequested += (_, a) => a.Handled = true;
             core.WebMessageReceived += OnMessage;

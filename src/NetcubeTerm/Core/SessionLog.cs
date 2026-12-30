@@ -42,6 +42,8 @@ namespace NetcubeTerm.Core
         private DateTime _stamped;
         private bool _closed;
 
+        public string Path { get; }
+
         /// <summary>Raised once if writing fails (for example, the disk is full). Logging stops.</summary>
         public event Action<string>? Failed;
 
@@ -52,7 +54,7 @@ namespace NetcubeTerm.Core
             // No host or session name in the file name: that would leak outside the encryption.
             var path = System.IO.Path.Combine(directory, $"{now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N").Substring(0, 8)}.nclog");
             var salt = CryptoBox.Random(CryptoBox.SaltSize);
-            _key = vault.LogKey(salt);
+            _key = vault.LogKey(salt); Path = path;
             _file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
             _file.Write(Magic, 0, Magic.Length);
             _file.Write(salt, 0, salt.Length);

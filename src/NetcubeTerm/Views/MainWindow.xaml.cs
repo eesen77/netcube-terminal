@@ -226,6 +226,11 @@ namespace NetcubeTerm.Views
                     if (s.Protocol == Protocol.Ssh) Add(Tr("SFTP ile aç"), () => AddTab(new SftpTab(s)));
                     if (s.Protocol == Protocol.Ssh) Add(Tr("SCP ile dosya aktar"), () => AddTab(new ScpTab(s)));
                 }
+                if (node is Session { Protocol: Protocol.Ssh or Protocol.Telnet } device)
+                {
+                    Add(Tr("Yapılandırmayı denetle"), () => OpenPlan("audit", device));
+                    Add(Tr("Değişiklik planla"), () => OpenPlan("routing", device));
+                }
                 if (node is Session fav) Add(fav.Favorite ? Tr("Sık kullanılanlardan çıkar") : Tr("Sık kullanılanlara ekle"), () => { fav.Favorite = !fav.Favorite; Changed(fav); });
                 if (node is Folder settings) Add(Tr("Klasör ayarları (ortak giriş, atlama sunucusu)…"), () => { if (new FolderDialog(settings).ShowDialog() == true) Changed(settings); });
                 Add(node is Folder ? Tr("Yeniden adlandır") : Tr("Düzenle"), () => EditNode(node), "F2");
@@ -648,7 +653,32 @@ namespace NetcubeTerm.Views
 
         private void ShowConfigs()
         {
-            if (_tabs.FirstOrDefault(t => t.View is ConfigTab) is { } open) Strip.SelectedItem = open; else AddTab(new ConfigTab((s, store) => AddTab(new ConfigHistoryTab(s, store))));
+            if (_tabs.FirstOrDefault(t => t.View is ConfigTab) is { } open) Strip.SelectedItem = open; else AddTab(new ConfigTab((s, store) => AddTab(new ConfigHistoryTab(s, store)), rows => OpenPlan("audit", rows)));
+        }
+
+        // ---- Change planning and audit ----
+
+        private PlanTab ShowPlan()
+        {
+            if (_tabs.FirstOrDefault(t => t.View is PlanTab) is { } open) { Strip.SelectedItem = open; return (PlanTab)open.View; }
+            var tab = new PlanTab(); AddTab(tab); return tab;
+        }
+
+        /// <summary>Opens a module of the planner with the newest stored configurations of these devices.</summary>
+        private async void OpenPlan(string module, List<ConfigTab.Row> rows)
+        {
+            var (configs, problems) = await PlanTab.Read(rows);
+            if (problems.Length > 0) Ui.Info(problems);
+            if (configs.Count > 0) ShowPlan().Open(module, configs);
+        }
+
+        private async void OpenPlan(string module, Session s)
+        {
+            var store = new ConfigStore(App.Vault, App.ConfigDir);
+            var rows = ConfigJob.Rows(await System.Threading.Tasks.Task.Run(store.List), x => x.Id == s.Id);
+            if (rows.Count > 0 && rows[0].Versions.Count > 0) { OpenPlan(module, rows); return; }
+            if (!Ui.Confirm(TrF($"\"{s.DisplayName}\" için yapılandırma yedeği yok. Önce bir yedek alın, sonra yeniden deneyin.\n\nYapılandırma yedeği sekmesi açılsın mı?"))) return;
+            ShowConfigs(); ((ConfigTab)_tabs.First(t => t.View is ConfigTab).View).Find(s.DisplayName);
         }
 
         private void NoticeCloseClick(object sender, RoutedEventArgs e) => NoticeBar.Visibility = Visibility.Collapsed;
@@ -685,6 +715,9 @@ namespace NetcubeTerm.Views
             var configs = new MenuItem { Header = Tr("Yapılandırma yedeği") };
             configs.Click += (_, _) => ShowConfigs();
             menu.Items.Add(configs);
+            var plan = new MenuItem { Header = Tr("Değişiklik planlama ve denetim") };
+            plan.Click += (_, _) => ShowPlan();
+            menu.Items.Add(plan);
             Add(Tr("Açık portları listele"), () => new OpenPortsTab());
             Add(Tr("Ağ tarayıcı"), () => new NetworkScanTab(h => AddTab(new PortScanTab(h)), NewSession, OpenFound));
             Add(Tr("Port tarayıcı"), () => new PortScanTab());

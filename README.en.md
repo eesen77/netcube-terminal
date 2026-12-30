@@ -12,6 +12,8 @@ A small tabbed connection manager for Windows. Sessions live in folders and ever
 
 - **Session types:** SSH, SFTP, SCP, Telnet, raw TCP, serial port, RDP and VNC (in tabs), local shell (PowerShell, cmd, WSL), web browser
 - **Configuration backup:** fetches the configuration of selected switches, routers and firewalls over SSH or Telnet, on request or daily, stores it encrypted, adds a version only when something changed and shows the differences in colour (Cisco, Aruba, Huawei, Comware, FortiGate, Juniper, MikroTik or your own command)
+- **Configuration audit:** examines a stored backup without connecting to the device; gives a security score, prioritised findings and fix commands (Cisco IOS-XE, Aruba CX, Huawei VRP)
+- **Change planning:** describe the change in plain words and get commands, verification, rollback, diff and a risk assessment per device, for routing/VXLAN, 802.1X, cabling, hardening, campus and WAN/VPN. **It never sends anything to a device**; the output is a draft, so verify it for your model and version
 - **Inheritance from folders:** user name, password, enable password, domain and jump host are entered once on the folder
 - **Jump hosts, SSH tunnels** (local, remote, SOCKS) and **SSH agent** (Windows OpenSSH, Pageant)
 - **Automatic lock** when idle, with Windows, or with Ctrl+Shift+L; connections keep running
@@ -34,6 +36,7 @@ Windows 10 1809+ / 11 (x64) and the Edge WebView2 Runtime (part of Windows 11).
 - While the application is open, data is decrypted in memory. The automatic lock protects the screen only.
 - Configuration backups send reading commands only, and stop after the same login is refused three times.
 - The check for updates is off by default and sends no personal data to GitHub.
+- Plans and audits are stored encrypted, and the planning page has no network access. Files exported from it are not encrypted.
 - TFTP, FTP, Telnet, raw TCP and VNC are not encrypted; use them only on trusted networks or through a jump host.
 
 ## Code signing policy

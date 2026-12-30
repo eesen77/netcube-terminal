@@ -12,6 +12,8 @@ Windows için küçük, sekmeli bağlantı yöneticisi. Oturumlar klasörlerde d
 
 - **Oturum türleri:** SSH, SFTP, SCP, Telnet, ham TCP, seri port, RDP ve VNC (sekme içinde), yerel kabuk (PowerShell, cmd, WSL), web tarayıcı
 - **Yapılandırma yedeği:** seçilen switch, router ve güvenlik duvarlarının yapılandırmasını SSH ya da Telnet ile toplu alır, şifreli saklar, yalnızca değişen sürümü ekler ve iki sürüm arasındaki farkı renkli gösterir (Cisco, Aruba, Huawei, Comware, FortiGate, Juniper, MikroTik ya da kendi komutunuz)
+- **Yapılandırma denetimi:** alınmış yedeği cihaza bağlanmadan inceler; güvenlik puanı, öncelikli bulgular ve düzeltme komutları verir (Cisco IOS-XE, Aruba CX, Huawei VRP)
+- **Değişiklik planlama:** isteğinizi düz cümleyle yazarsınız; cihaz başına komut, doğrulama, geri alma, fark ve risk değerlendirmesi hazırlar. Routing/VXLAN, 802.1X, kablolama, hardening, kampüs ve WAN/VPN modülleri vardır. **Hiçbir şeyi cihaza göndermez**; çıktılar taslaktır, model ve sürümünüze göre doğrulayın
 - **Günlük yedek:** işaretlediğiniz cihazların yapılandırması program açıkken her gün alınır; değişen ya da alınamayan cihaz varsa bildirilir
 - **Klasörden devralma:** kullanıcı adı, parola, enable parolası, etki alanı ve atlama sunucusu klasöre bir kez yazılır, alttaki oturumlar kullanır
 - **Otomatik kilit:** boşta kalınca, Windows kilitlenince ya da Ctrl+Shift+L ile; bağlantılar sürer, ekran ana parolayla açılır
@@ -70,6 +72,7 @@ Windows 10 1809+ / 11 (x64) ve Edge WebView2 Runtime (Windows 11'de hazır gelir
 - `vault.ncv`: AES-256-GCM. Anahtar, Argon2id (64 MB, 3 tur) ile ana paroladan türetilen anahtarla sarılır. **Ana parola unutulursa veriler kurtarılamaz.**
 - `logs\*.nclog`: her kaydın anahtarı ayrıdır; değiştirme ve kesilme fark edilir. Sunucudan gelen çıktı kaydedilir; ekranda görünmeyen parolalar kayda girmez.
 - `configs\*.nclog`: cihaz yapılandırmaları, kayıtlarla aynı biçimde şifreli.
+- `plans\*.nclog`: hazırlanan planlar ve denetimler, aynı biçimde şifreli. Planlama sayfasının ağ erişimi yoktur. Sayfadan dışa aktarılan dosyalar şifresizdir.
 - `backups\`: günlük otomatik yedekler. Aynı diskte durur; disk arızasına karşı "Yedek al" ile başka yere de kopyalayın.
 - SSH sunucu anahtarları ilk bağlantıda onaylatılır, değişirse uyarı verilir.
 - Kasa açıkken veriler bellekte çözülmüş durur. Otomatik kilit yalnızca ekranı korur; bağlantılar sürdüğü için veriler bellekte kalır.

@@ -48,7 +48,7 @@ namespace NetcubeTerm.Views
         private List<Row> _rows = new();
         private CancellationTokenSource? _stop;
 
-        public ConfigTab(Action<Session, ConfigStore> history)
+        public ConfigTab(Action<Session, ConfigStore> history, Action<List<Row>> audit)
         {
             _history = history; Title = Tr("Yapılandırma yedeği"); Glyph = "\uE9D5";
             var bar = new DockPanel { Margin = new Thickness(10) }; var buttons = new WrapPanel();
@@ -58,6 +58,7 @@ namespace NetcubeTerm.Views
             _type = Add(Tr("Cihaz türü…"), ChooseType);
             _auto = Add(Tr("Günlük yedek…"), Schedule);
             Add(Tr("Geçmiş ve farklar"), History);
+            Add(Tr("Denetle"), () => { var rows = Selected(); if (!None(rows)) audit(rows); }).ToolTip = Tr("Son yedekleri güvenlik açısından denetler; cihaza bağlanmaz");
             AutomationProperties.SetName(_filter, Tr("Cihaz ara"));
             DockPanel.SetDock(buttons, Dock.Right); bar.Children.Add(buttons); _filter.Margin = new Thickness(0, 0, 8, 0); bar.Children.Add(_filter);
             _filter.TextChanged += (_, _) => ApplyFilter();
@@ -72,6 +73,8 @@ namespace NetcubeTerm.Views
             var root = new DockPanel(); DockPanel.SetDock(bar, Dock.Top); DockPanel.SetDock(_status, Dock.Bottom);
             root.Children.Add(bar); root.Children.Add(_status); root.Children.Add(_list); Content = root;
         }
+
+        public void Find(string text) => _filter.Text = text;
 
         public override string? CloseWarning => _stop != null ? Tr("Yapılandırma yedeği sürüyor. Durdurulup sekme kapatılsın mı?") : null;
         public override void Activated() { if (_stop == null) Load(); }

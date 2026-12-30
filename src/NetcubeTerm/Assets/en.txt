@@ -529,7 +529,7 @@ Ayarlar⇒Settings
 Windows kilitlenince de kilitle⇒Also lock when Windows is locked
 Otomatik kilit⇒Automatic lock
 kilitli⇒locked
-Terminal kayıtları ve cihaz yapılandırmaları da yedeğe eklensin mi? ({0})⇒Include the terminal logs and device configurations in the backup? ({0})
+Terminal kayıtları, cihaz yapılandırmaları ve değişiklik planları da yedeğe eklensin mi? ({0})⇒Include the terminal logs, device configurations and change plans in the backup? ({0})
 \n{0} kayıt dosyası eklendi.⇒\n{0} log files added.
 Ad, adres, klasör ya da etikete göre ara…⇒Search by name, address, folder or tag…
 Yapılandırma yedeği⇒Configuration backup
@@ -689,3 +689,19 @@ Break sinyali (seri, Telnet)⇒Break signal (serial, Telnet)
 Sekme değiştir / kapat⇒Switch / close tab
 RDP tam ekrandan çık⇒Leave RDP full screen
 GitHub sayfası⇒GitHub page
+Denetle⇒Audit
+Son yedekleri güvenlik açısından denetler; cihaza bağlanmaz⇒Checks the newest backups for security; does not connect to the device
+"{0}" için yapılandırma yedeği yok. Önce bir yedek alın, sonra yeniden deneyin.\n\nYapılandırma yedeği sekmesi açılsın mı?⇒There is no configuration backup for "{0}". Make a backup first, then try again.\n\nOpen the configuration backup tab?
+Değişiklik planlama ve denetim⇒Change planning and audit
+Yapılandırmayı denetle⇒Audit configuration
+Değişiklik planla⇒Plan a change
+Planlama sayfası açılamadı: ⇒The planning page could not be opened: 
+Plan kaydedilemedi: ⇒The plan could not be saved: 
+yedek⇒backup
+yedeği yok⇒no backup
+bu üretici desteklenmiyor (yalnızca Cisco, Aruba CX ve Huawei VRP)⇒this vendor is not supported (only Cisco, Aruba CX and Huawei VRP)
+NX-OS: kurallar IOS-XE içindir, sonucu doğrulayın⇒NX-OS: the rules are for IOS-XE, verify the result
+Tek seferde en çok {0} cihaz açılır; ilk {1} cihaz alındı.⇒At most {0} devices open at a time; the first {1} were taken.
+Yedekten seç⇒Choose from backups
+Kullan⇒Use
+Henüz yapılandırma yedeği yok. Araçlar > Yapılandırma yedeği ile alabilirsiniz.⇒There is no configuration backup yet. Make one with Tools > Configuration backup.

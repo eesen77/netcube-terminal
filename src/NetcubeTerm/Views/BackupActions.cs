@@ -21,15 +21,15 @@ namespace NetcubeTerm.Views
 
         public static async Task CreateBackup()
         {
-            var extra = new[] { App.LogDir, App.ConfigDir }.Where(Directory.Exists).SelectMany(x => new DirectoryInfo(x).GetFiles("*.nclog")).ToList();
+            var extra = new[] { App.LogDir, App.ConfigDir, App.PlanDir }.Where(Directory.Exists).SelectMany(x => new DirectoryInfo(x).GetFiles("*.nclog")).ToList();
             bool hasLogs = extra.Count > 0;
-            int what = !hasLogs ? 0 : Ui.Choose(Tr("Yedek al"), TrF($"Terminal kayıtları ve cihaz yapılandırmaları da yedeğe eklensin mi? ({LogInfo.FormatSize(extra.Sum(f => f.Length))})"), Tr("Yalnızca oturumlar"), Tr("Oturumlar ve kayıtlar"));
+            int what = !hasLogs ? 0 : Ui.Choose(Tr("Yedek al"), TrF($"Terminal kayıtları, cihaz yapılandırmaları ve değişiklik planları da yedeğe eklensin mi? ({LogInfo.FormatSize(extra.Sum(f => f.Length))})"), Tr("Yalnızca oturumlar"), Tr("Oturumlar ve kayıtlar"));
             if (what < 0) return;
             var d = new Microsoft.Win32.SaveFileDialog { Title = Tr("Yedeği kaydet"), Filter = Tr("NetcubeTerm yedeği|*") + Backup.Extension, FileName = $"NetcubeTerm-{DateTime.Now:yyyyMMdd-HHmm}{Backup.Extension}" };
             if (d.ShowDialog() != true || !App.SaveVault()) return;
             try
             {
-                await Busy(() => { Backup.Create(App.VaultPath, what == 1 ? App.LogDir : null, d.FileName, what == 1 ? App.ConfigDir : null); return ""; });
+                await Busy(() => { Backup.Create(App.VaultPath, what == 1 ? App.LogDir : null, d.FileName, what == 1 ? App.ConfigDir : null, what == 1 ? App.PlanDir : null); return ""; });
                 Ui.Info(TrF($"Yedek alındı ({LogInfo.FormatSize(new FileInfo(d.FileName).Length)}).\n\nYedek şifrelidir ve bugünkü ana parolanızla açılır. Ana parolayı sonradan değiştirirseniz bu yedek eski parolayla açılmaya devam eder."));
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Ui.Error(Tr("Yedek alınamadı: ") + e.Message); }
@@ -74,7 +74,7 @@ namespace NetcubeTerm.Views
                     foreach (var k in old.Data.KnownHosts) if (!data.KnownHosts.ContainsKey(k.Key)) data.KnownHosts[k.Key] = k.Value;
                 }
                 if (!App.SaveVault()) return true;
-                var logs = await Busy(() => (Backup.RestoreLogs(file, old, App.Vault, App.LogDir) + Backup.RestoreLogs(file, old, App.Vault, App.ConfigDir, "configs")).ToString());
+                var logs = await Busy(() => (Backup.RestoreLogs(file, old, App.Vault, App.LogDir) + Backup.RestoreLogs(file, old, App.Vault, App.ConfigDir, "configs") + Backup.RestoreLogs(file, old, App.Vault, App.PlanDir, "plans")).ToString());
                 Ui.Info(TrF($"{Count(old.Data.Root)} oturum geri yüklendi.") + (logs == "0" ? "" : TrF($"\n{logs} kayıt dosyası eklendi.")));
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidDataException) { Ui.Error(Tr("Geri yükleme tamamlanamadı: ") + e.Message); }
