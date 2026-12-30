@@ -1,0 +1,522 @@
+{0} zaten çalışıyor.⇒{0} is already running.
+Veri klasörüne yazılamıyor:\n{0}⇒Cannot write to the data folder:\n{0}
+Otomatik yedek alınamadı: ⇒Automatic backup failed: 
+Kasa kaydedilemedi: ⇒The vault could not be saved: 
+Sunucu yanıt vermedi (zaman aşımı).⇒The server did not answer (timeout).
+Sunucu bağlantıyı kapattı.⇒The server closed the connection.
+Seri port kapandı.⇒The serial port was closed.
+Kabuk kapandı.⇒The shell has exited.
+SSH Agent anahtarları listelemedi.⇒The SSH agent did not list its keys.
+SSH Agent imzalamayı reddetti.⇒The SSH agent refused to sign.
+SSH Agent yanıtı bozuk.⇒The SSH agent sent a damaged answer.
+Pageant çalışmıyor.⇒Pageant is not running.
+İstek Pageant için çok büyük.⇒The request is too large for Pageant.
+Pageant yanıt vermedi.⇒Pageant did not answer.
+Sunucu anahtarına güvenilmedi.⇒The server key was not trusted.
+SSH Agent çalışmıyor ya da içinde anahtar yok.⇒The SSH agent is not running or holds no keys.
+Özel anahtar parola korumalı; oturum ayarlarında anahtar parolasını girin.⇒The private key has a passphrase; enter it in the session settings.
+Kimlik doğrulama başarısız: ⇒Authentication failed: 
+Zaman aşımı: ⇒Timeout: 
+Tünel {0}: {1}⇒Tunnel {0}: {1}
+Tünel açık: {0}⇒Tunnel open: {0}
+Tünel açılamadı: {0}: {1}⇒Tunnel could not be opened: {0}: {1}
+Oturum sonlandı.⇒The session has ended.
+Bu bir VNC sunucusu değil.⇒This is not a VNC server.
+Sunucu reddetti: ⇒The server refused: 
+Sunucu desteklenmeyen bir güvenlik türü istiyor ({0}). Sunucuda "VNC parolası" doğrulamasını açın.⇒The server wants an unsupported security type ({0}). Enable "VNC password" authentication on the server.
+Bağlantı iptal edildi.⇒Connection cancelled.
+Sunucu desteklenmeyen bir güvenlik türü istiyor ({0}).⇒The server wants an unsupported security type ({0}).
+Giriş reddedildi: ⇒Login refused: 
+Giriş reddedildi.⇒Login refused.
+Geçersiz ekran boyutu: {0}×{1}⇒Invalid screen size: {0}×{1}
+Bilinmeyen VNC iletisi ({0}).⇒Unknown VNC message ({0}).
+VNC sunucusu ekran dışına çizmek istedi.⇒The VNC server tried to draw outside the screen.
+Bilinmeyen VNC kodlaması ({0}).⇒Unknown VNC encoding ({0}).
+VNC sunucusu ekran dışından kopyalamak istedi.⇒The VNC server tried to copy from outside the screen.
+VNC verisi bozuk (Hextile).⇒Damaged VNC data (Hextile).
+VNC verisi bozuk (ZRLE).⇒Damaged VNC data (ZRLE).
+Bu dosya bir NetcubeTerm yedeği değil.⇒This file is not a NetcubeTerm backup.
+Veri doğrulanamadı.⇒The data could not be verified.
+Dosya⇒File
+tür ⇒type 
+ (adres yok)⇒ (no address)
+Bu dosyada MobaXterm oturumu bulunamadı.⇒No MobaXterm sessions were found in this file.
+MobaXterm parolaları oturum dosyasında tutmaz; ilk bağlantıda sorulur ya da oturuma siz eklersiniz.⇒MobaXterm does not keep passwords in the session file; you are asked on first connection or can add them to the session.
+Seri oturumlar otomatik port ve 9600 hızla eklendi; hızı farklıysa düzeltin.⇒Serial sessions were added with an automatic port and 9600 baud; correct the speed where it differs.
+Bu bir mRemoteNG bağlantı dosyası (confCons.xml) değil.⇒This is not an mRemoteNG connection file (confCons.xml).
+Bu dosyanın şifreleme türü ({0}/{1}) desteklenmiyor. mRemoteNG ayarlarından AES/GCM seçip yeniden kaydedin.⇒The encryption of this file ({0}/{1}) is not supported. Choose AES/GCM in the mRemoteNG options and save it again.
+Dosya başlığı bozuk.⇒The file header is damaged.
+{0} oturumun parolası çözülemedi; bağlanırken sorulur.⇒The passwords of {0} sessions could not be decrypted; you are asked when connecting.
+Klasör⇒Folder
+adres yok⇒no address
+Veri eksik.⇒Data is missing.
+sunucu:{0} → {1}:{2}⇒server:{0} → {1}:{2}
+Otomatik⇒Automatic
+Ana parola yanlış ya da kasa dosyası bozulmuş.⇒Wrong master password, or the vault file is damaged.
+Kasa dosyası zaten var.⇒The vault file already exists.
+Bu dosya bir NetcubeTerm kasası değil ya da eksik.⇒This file is not a NetcubeTerm vault, or it is incomplete.
+Parola doğru, ancak kasa içeriği bozulmuş.⇒The password is correct, but the vault contents are damaged.
+Kasa başlığı bozulmuş.⇒The vault header is damaged.
+FTP kullanıcı adı ve parolası boş olamaz.⇒The FTP user name and password cannot be empty.
+bağlandı⇒connected
+hata – ⇒error – 
+ayrıldı⇒disconnected
+oturum açtı⇒logged in
+hatalı parola⇒wrong password
+reddedildi – {0} {1}⇒refused – {0} {1}
+alındı – {0} ({1})⇒received – {0} ({1})
+klasör oluşturuldu – ⇒folder created – 
+gönderildi – {0} ({1})⇒sent – {0} ({1})
+Veri bağlantısı kurulamadı.⇒The data connection could not be opened.
+Veri bağlantısı gelmedi.⇒The data connection did not arrive.
+aktarım başarısız – ⇒transfer failed – 
+Ağ maskesi geçersiz.⇒Invalid network mask.
+Adres aralığı geçersiz.⇒Invalid address range.
+Aralığın sonu başından küçük.⇒The range ends before it starts.
+Aralık çok büyük; en fazla {0} adres taranabilir (/20).⇒The range is too large; at most {0} addresses can be scanned (/20).
+"{0}" geçerli bir IPv4 adresi değil.⇒"{0}" is not a valid IPv4 address.
+"{0}" geçerli bir port değil.⇒"{0}" is not a valid port.
+"{0}" geçerli bir port aralığı değil.⇒"{0}" is not a valid port range.
+En az bir port girin.⇒Enter at least one port.
+Kapalı⇒Closed
+Dinliyor⇒Listening
+SYN gönderildi⇒SYN sent
+SYN alındı⇒SYN received
+Bağlı⇒Established
+FIN bekleme 1⇒FIN wait 1
+FIN bekleme 2⇒FIN wait 2
+Kapatma bekleniyor⇒Close wait
+Kapanıyor⇒Closing
+Son ACK⇒Last ACK
+Zaman bekleme⇒Time wait
+Silme⇒Delete TCB
+FTP veri⇒FTP data
+Yazıcı⇒Printer
+TFTP {0}: reddedildi – {1}⇒TFTP {0}: refused – {1}
+TFTP {0}: dosya yok – {1}⇒TFTP {0}: no such file – {1}
+alınıyor⇒receiving
+gönderiliyor⇒sending
+TFTP {0}: tamamlandı – {1} ({2})⇒TFTP {0}: done – {1} ({2})
+TFTP {0}: başarısız – {1}: {2}⇒TFTP {0}: failed – {1}: {2}
+Sunucu durduruldu.⇒The server was stopped.
+Karşı taraf iptal etti: ⇒The other side cancelled: 
+zaman aşımı⇒timeout
+Görünüm ayarları⇒Appearance
+Yazı tipi⇒Font
+Yazı boyutu⇒Font size
+Geçmiş satır sayısı⇒Scrollback lines
+Pencere görünürlüğü⇒Window opacity
+Kaydet⇒Save
+Vazgeç⇒Cancel
+Yedek al⇒Back up
+Terminal kayıtları da yedeğe eklensin mi? ({0})⇒Include the terminal logs in the backup? ({0})
+Yalnızca oturumlar⇒Sessions only
+Oturumlar ve kayıtlar⇒Sessions and logs
+Yedeği kaydet⇒Save backup
+NetcubeTerm yedeği|*⇒NetcubeTerm backup|*
+Yedek alındı ({0}).\n\nYedek şifrelidir ve bugünkü ana parolanızla açılır. Ana parolayı sonradan değiştirirseniz bu yedek eski parolayla açılmaya devam eder.⇒Backup created ({0}).\n\nIt is encrypted and opens with today's master password. If you change the master password later, this backup still opens with the old one.
+Yedek alınamadı: ⇒Backup failed: 
+Yedek dosyasını seçin⇒Choose the backup file
+NetcubeTerm yedeği|*{0};*.ncv|Tüm dosyalar|*.*⇒NetcubeTerm backup|*{0};*.ncv|All files|*.*
+Yedekten dön⇒Restore
+Yedeğin alındığı günkü ana parola:⇒Master password at the time of the backup:
+Parola bu yedeğe ait değil.⇒The password does not belong to this backup.
+Yedek açılamadı: ⇒The backup could not be opened: 
+Yedekte {0} oturum var, şu an {1} oturumunuz var.\n\n⇒The backup holds {0} sessions; you have {1} now.\n\n
+Ayrı klasöre ekle: mevcut oturumlar durur, yedektekiler yeni bir klasöre gelir.\nYerine koy: mevcut oturumların yerini yedektekiler alır. Öncesinde bugünkü durumun yedeği alınır. Ana parolanız değişmez.⇒Add to a folder: your sessions stay, those from the backup go into a new folder.\nReplace: the sessions from the backup replace yours. The current state is backed up first. Your master password does not change.
+Ayrı klasöre ekle⇒Add to a folder
+Yerine koy⇒Replace
+Yedek {0:dd.MM.yyyy}⇒Backup {0:yyyy-MM-dd}
+{0} oturum geri yüklendi.⇒{0} sessions restored.
+\n{0} terminal kaydı eklendi.⇒\n{0} terminal logs added.
+Geri yükleme tamamlanamadı: ⇒The restore could not be completed: 
+ dosyasını seçin⇒: choose the file
+MobaXterm oturumları|*.mxtsessions;MobaXterm*.ini;*.mobaconf⇒MobaXterm sessions|*.mxtsessions;MobaXterm*.ini;*.mobaconf
+mRemoteNG bağlantıları|*.xml;*.backup⇒mRemoteNG connections|*.xml;*.backup
+|Tüm dosyalar|*.*⇒|All files|*.*
+Dosya çok büyük.⇒The file is too large.
+Parola yanlış.⇒Wrong password.
+mRemoteNG'den içe aktar⇒Import from mRemoteNG
+Bu dosya parolayla korunuyor. mRemoteNG parolası:⇒This file is password protected. mRemoteNG password:
+İçe aktarılamadı: ⇒Import failed: 
+{0} oturum bulundu.⇒{0} sessions found.
+\n\n{0} oturum desteklenmediği için alınmayacak:\n⇒\n\n{0} sessions are not supported and will be skipped:\n
+\n\n"{0}" klasörüne eklensin mi?⇒\n\nAdd them to the folder "{0}"?
+Geri⇒Back
+İleri⇒Forward
+Yenile⇒Refresh
+Tarayıcı açılamadı: ⇒The browser could not be opened: 
+Sekme kapatıldı.⇒The tab was closed.
+Metin ve yapılandırma|*.txt;*.cfg;*.conf;*.log;*.ini;*.json;*.xml;*.yml;*.yaml;*.sh;*.ps1;*.md;*.csv|Tüm dosyalar|*.*⇒Text and configuration|*.txt;*.cfg;*.conf;*.log;*.ini;*.json;*.xml;*.yml;*.yaml;*.sh;*.ps1;*.md;*.csv|All files|*.*
+Terminale gönder⇒Send to terminal
+Seçili metni, seçim yoksa tüm dosyayı satır satır gönderir⇒Sends the selection, or the whole file, line by line
+Görünüm⇒View
+Büyük/küçük harf ayrımı yap⇒Match case
+Adsız⇒Untitled
+Yeni dosya⇒New file
+Aç (Ctrl+O)⇒Open (Ctrl+O)
+Kaydet (Ctrl+S)⇒Save (Ctrl+S)
+Farklı kaydet (Ctrl+Shift+S)⇒Save as (Ctrl+Shift+S)
+Geri al (Ctrl+Z)⇒Undo (Ctrl+Z)
+Yinele (Ctrl+Y)⇒Redo (Ctrl+Y)
+Kes (Ctrl+X)⇒Cut (Ctrl+X)
+Kopyala (Ctrl+C)⇒Copy (Ctrl+C)
+Yapıştır (Ctrl+V)⇒Paste (Ctrl+V)
+Bul (Ctrl+F)⇒Find (Ctrl+F)
+Bul ve değiştir (Ctrl+H)⇒Find and replace (Ctrl+H)
+Söz dizimi⇒Syntax
+Kodlama⇒Encoding
+Satır sonu⇒Line ending
+Metin hâlâ terminale gönderiliyor. Durdurulup kapatılsın mı?⇒Text is still being sent to the terminal. Stop and close?
+"{0}" dosyasındaki değişiklikler kaydedilmedi. Yine de kapatılsın mı?⇒The changes in "{0}" are not saved. Close anyway?
+"{0}" dosyasındaki değişiklikler kaydedilmedi. Yine de başka dosya açılsın mı?⇒The changes in "{0}" are not saved. Open another file anyway?
+Dosya düzenleyici için çok büyük (en fazla 20 MB).⇒The file is too large for the editor (at most 20 MB).
+Dosya açılamadı: ⇒The file could not be opened: 
+Bu bir metin dosyası değil.⇒This is not a text file.
+Metin, dosyanın kodlamasında ({0}) bulunmayan karakterler içeriyor. UTF-8 olarak kaydedilsin mi?⇒The text has characters that the encoding of the file ({0}) lacks. Save as UTF-8?
+Dosya, siz açtıktan sonra başka bir program tarafından değiştirilmiş. Üzerine yazılsın mı?⇒Another program changed the file after you opened it. Overwrite it?
+Kaydedildi {0:HH:mm:ss}  ·  {1}⇒Saved {0:HH:mm:ss}  ·  {1}
+Kaydedilemedi: ⇒Could not save: 
+Gönderilecek metin yok.⇒There is no text to send.
+Bağlı bir terminal yok. Önce cihaza bağlanın.⇒No terminal is connected. Connect to the device first.
+Bağlı {0} terminalin hepsi⇒All {0} connected terminals
+Seçili metin⇒The selection
+Dosyanın tamamı⇒The whole file
+{0} ({1} satır) şuraya gönderilsin mi?\n\n{2}\n\nHer satır komut olarak çalıştırılır.⇒{0} ({1} lines): send to the following?\n\n{2}\n\nEvery line runs as a command.
+Durdur⇒Stop
+Gönderiliyor: {0} / {1}⇒Sending: {0} / {1}
+Bağlantı koptu; {0} / {1} satır gönderildi.⇒Connection lost; {0} / {1} lines were sent.
+{0} satır gönderildi  ·  {1}⇒{0} lines sent  ·  {1}
+Durduruldu; {0} / {1} satır gönderildi.⇒Stopped; {0} / {1} lines were sent.
+Düz metin⇒Plain text
+Türkçe (Windows-1254)⇒Turkish (Windows-1254)
+Otomatik (dosya adına göre)⇒Automatic (by file name)
+Satırları kaydır⇒Wrap lines
+Boşluk ve sekmeleri göster⇒Show spaces and tabs
+Satır numaraları⇒Line numbers
+Aranan⇒Find
+Yeni metin⇒Replace with
+Sonrakini bul⇒Find next
+Değiştir⇒Replace
+Tümünü değiştir⇒Replace all
+Bulunamadı: ⇒Not found: 
+{0} yer değiştirildi.⇒{0} places replaced.
+Yapılandırma⇒Configuration
+Kullanıcı adı⇒User name
+Parola⇒Password
+Bu oturuma kaydet⇒Save in this session
+Oturumlara ekle ve kaydet⇒Add to sessions and save
+Sunucu kabul ederse ana parolanızla şifrelenip saklanır.⇒Kept encrypted with your master password once the server accepts it.
+Bağlan⇒Connect
+{0} önceki girişi kabul etmedi. Kullanıcı adı:⇒{0} did not accept the previous login. User name:
+{0} için kullanıcı adı:⇒User name for {0}:
+{0} parolayı kabul etmedi.⇒{0} did not accept the password.
+Parola:⇒Password:
+Ada ya da adrese göre ara…⇒Search by name or address…
+Oturum kayıtları⇒Session logs
+Metin olarak dışa aktar⇒Export as text
+Sil⇒Delete
+Tarih⇒Date
+Oturum⇒Session
+Adres⇒Address
+Boyut⇒Size
+Ad⇒Name
+Dışa aktarmak için tek bir kayıt seçin.⇒Select a single log to export.
+Dışa aktar⇒Export
+Her satırın başına tarih ve saat eklensin mi?⇒Put the date and time in front of every line?
+Yalnızca metin⇒Text only
+Saat damgalı⇒With timestamps
+Metin dosyası|*.txt⇒Text file|*.txt
+Şifresiz metin olarak kaydet⇒Save as unencrypted text
+Bu kayıt eski bir sürümle alınmış, içinde saat bilgisi yok. Saatsiz olarak dışa aktarın.⇒This log was made by an older version and has no times. Export it without timestamps.
+{0} kayıt kalıcı olarak silinsin mi?⇒Permanently delete {0} logs?
+"{0}" silinemedi; oturum hâlâ açık olabilir.⇒"{0}" could not be deleted; its session may still be open.
+Yeni oturum⇒New session
+Yeni klasör⇒New folder
+Klasör adı:⇒Folder name:
+"{0}" içinde yeni klasör adı:⇒Name of the new folder in "{0}":
+Yeniden adlandır⇒Rename
+Oturumu düzenle⇒Edit session
+ ve içindeki {0} oturum⇒ and the {0} sessions in it
+"{0}" klasörü{1} silinsin mi?⇒Delete the folder "{0}"{1}?
+"{0}" oturumu silinsin mi?⇒Delete the session "{0}"?
+SFTP ile aç⇒Open with SFTP
+SCP ile dosya aktar⇒Transfer files with SCP
+Düzenle⇒Edit
+Çoğalt⇒Duplicate
+MultiExec açık: yazdıklarınız {0} terminale birden gider. Hariç tutmak için sekmedeki işareti kaldırın.⇒MultiExec is on: what you type goes to {0} terminals at once. Clear the mark on a tab to leave it out.
+Hazır⇒Ready
+Uyarı: yavaş yanıt veriyor, bağlanıyor ya da hizmet kapalı⇒Warning: slow, connecting, or the service is closed
+Bağlantı yok⇒No connection
+Erişim denetimi açık (dakikada bir). Kapatmak için tıklayın.⇒Availability check is on (once a minute). Click to turn it off.
+Erişim denetimi: sunucuların yanıt verip vermediğini renkle gösterir⇒Availability check: colours show whether the servers answer
+Yedek al…⇒Back up…
+Yedekten dön…⇒Restore…
+MobaXterm'den içe aktar…⇒Import from MobaXterm…
+mRemoteNG'den içe aktar…⇒Import from mRemoteNG…
+Yazı tipi, geçmiş, saydamlık…⇒Font, scrollback, transparency…
+Makro kaydet⇒Record macro
+Makro kaydını bitir⇒Stop recording
+Komutları düzenle…⇒Edit commands…
+Makro kaydetmek için bağlı bir terminal sekmesinde olun.⇒Switch to a connected terminal tab to record a macro.
+"{0}" terminalinde yazdıklarınız, kaydı bitirene kadar makroya eklenecek. Yazdığınız parolalar da kaydedilir. Başlansın mı?⇒What you type in the terminal "{0}" is added to the macro until you stop recording. Passwords you type are recorded too. Start?
+Kayıt sırasında bir şey yazılmadı.⇒Nothing was typed while recording.
+Makro {0:dd.MM HH:mm}⇒Macro {0:yyyy-MM-dd HH:mm}
+Makro kaydediliyor. Bitirmek için tıklayın.⇒Recording a macro. Click to stop.
+Komutlar ve makrolar⇒Commands and macros
+Açık portları listele⇒List open ports
+Ağ tarayıcı⇒Network scanner
+Port tarayıcı⇒Port scanner
+TFTP / FTP sunucusu⇒TFTP / FTP server
+Adres anlaşılamadı. Örnek: admin@10.0.0.1:22 ya da telnet://10.0.0.2⇒The address was not understood. Example: admin@10.0.0.1:22 or telnet://10.0.0.2
+Ana parolayı değiştir⇒Change master password
+Mevcut ana parola:⇒Current master password:
+Yeni ana parola (en az {0} karakter):⇒New master password (at least {0} characters):
+Yeni ana parola (tekrar):⇒New master password (again):
+Ana parola değiştirildi.⇒The master password was changed.
+{0} açık bağlantı var. Hepsi kapatılıp çıkılsın mı?⇒{0} connections are open. Close them all and exit?
+Yeniden bağlan⇒Reconnect
+Pencereye uydur⇒Fit to window
+Uzak masaüstünün çözünürlüğü⇒Resolution of the remote desktop
+Uzak masaüstünde yazı ve simge boyutu⇒Size of text and icons on the remote desktop
+Çözünürlük⇒Resolution
+Ölçek⇒Scale
+Tam ekran⇒Full screen
+Çıkmak için üstteki çubuğu ya da Ctrl+Alt+Break tuşlarını kullanın⇒Use the bar at the top or Ctrl+Alt+Break to leave
+Tam ekrana geçilemedi: ⇒Could not switch to full screen: 
+Bağlantı kapandı (kod {0}).⇒The connection was closed (code {0}).
+Atlama sunucusu oturumu silinmiş. Oturum ayarından yenisini seçin.⇒The jump host session was deleted. Choose another one in the session settings.
+Atlama sunucuları birbirini gösteriyor (döngü).⇒The jump hosts point at each other (loop).
+{0} üzerinden geçiliyor…⇒Going through {0}…
+Atlama sunucusu "{0}": {1}⇒Jump host "{0}": {1}
+{0}:{1} adresine atlama sunucusu üzerinden ulaşılamadı ya da hedef bağlantıyı kapattı. Adres, atlama sunucusunun ağından çözülebilmeli ve erişilebilmeli.⇒{0}:{1} could not be reached through the jump host, or it closed the connection. The address must resolve and be reachable from the network of the jump host.
+Sunucu anahtarı reddedildi.⇒The server key was refused.
+Örnek: flash:startup.cfg ya da /tmp/dosya.txt⇒Example: flash:startup.cfg or /tmp/file.txt
+İptal⇒Cancel
+Cihazdaki dosya yolu⇒File path on the device
+Cihazdan indir…⇒Download from device…
+Cihaza gönder…⇒Upload to device…
+SCP klasör listelemez; dosyanın tam yolunu yazın. Cihaz SFTP destekliyorsa SFTP daha kullanışlıdır.⇒SCP cannot list folders; enter the full path of the file. If the device supports SFTP, that is more convenient.
+Önce cihazdaki dosya yolunu yazın.⇒Enter the file path on the device first.
+Tüm dosyalar|*.*⇒All files|*.*
+İndirildi: ⇒Downloaded: 
+{0} cihaza gönderilsin mi?\n\nHedef: {1}\n\nAynı adlı dosya varsa üzerine yazılır.⇒Upload {0} to the device?\n\nTarget: {1}\n\nA file with the same name is overwritten.
+Gönderildi: ⇒Uploaded: 
+Bağlanılıyor…⇒Connecting…
+Aktarılıyor…⇒Transferring…
+İptal edildi.⇒Cancelled.
+Yok⇒None
+Çift⇒Even
+Tek⇒Odd
+Yazılım (XON/XOFF)⇒Software (XON/XOFF)
+Donanım (RTS/CTS)⇒Hardware (RTS/CTS)
+Yok (doğrudan bağlan)⇒None (connect directly)
+Silinmiş oturum⇒Deleted session
+Seri⇒Serial
+Ham TCP⇒Raw TCP
+Kabuk⇒Shell
+Tarayıcı⇒Browser
+şu an takılı port yok⇒no port attached now
+şu an ⇒now 
+{0} port var, bağlanırken sorulur⇒{0} ports, asked when connecting
+Kasada saklanıyor⇒Stored in the vault
+Özel anahtar (OpenSSH, PEM ya da PPK)⇒Private key (OpenSSH, PEM or PPK)
+Bu dosya bir özel anahtar değil (.pub dosyası seçilmiş olabilir).⇒This file is not a private key (you may have chosen the .pub file).
+Seri portu seçin.⇒Choose the serial port.
+Hız geçersiz.⇒Invalid speed.
+Çalıştırılacak komutu girin.⇒Enter the command to run.
+Web adresi geçersiz.⇒Invalid web address.
+Sunucu adresini girin.⇒Enter the server address.
+Port 1 ile 65535 arasında olmalı.⇒The port must be between 1 and 65535.
+Üst klasör⇒Parent folder
+Yenile / yeniden bağlan⇒Refresh / reconnect
+Yükle⇒Upload
+Seçilenleri indir (çift tıklama)⇒Download selection (double click)
+Yeniden adlandır (F2)⇒Rename (F2)
+Sil (Del)⇒Delete (Del)
+Değiştirilme⇒Modified
+İşlem iptal edildi.⇒The operation was cancelled.
+{0} öğe⇒{0} items
+Yükleniyor…⇒Uploading…
+Yüklenecek dosyalar⇒Files to upload
+Sunucudaki şu öğelerin üzerine yazılsın mı?\n\n⇒Overwrite these items on the server?\n\n
+İndirilecek klasör⇒Download folder
+Bu klasördeki şu öğelerin üzerine yazılsın mı?\n\n⇒Overwrite these items in this folder?\n\n
+İndiriliyor…⇒Downloading…
+Oluşturuluyor…⇒Creating…
+Yeni ad:⇒New name:
+Yeniden adlandırılıyor…⇒Renaming…
+\n… toplam {0} öğe⇒\n… {0} items in total
+Sunucudan kalıcı olarak silinsin mi?\n\n{0}{1}⇒Permanently delete from the server?\n\n{0}{1}
+Siliniyor…⇒Deleting…
+Örnek: Çalışan yapılandırma⇒Example: Running configuration
+Sonunda Enter'a bas (komutu çalıştır)⇒Press Enter at the end (run the command)
+Komutlar⇒Commands
+Komut adı⇒Command name
+Komut metni⇒Command text
+Yeni⇒New
+Yukarı⇒Up
+Aşağı⇒Down
+Komut ya da satırlar⇒Command or lines
+Komut boş olamaz.⇒The command cannot be empty.
+Kaydedildi⇒Saved
+"{0}" silinsin mi?⇒Delete "{0}"?
+"{0}" bağlantısı kapatılsın mı?⇒Close the connection "{0}"?
+{0} başlatılıyor…⇒Starting {0}…
+{0} adresine bağlanılıyor…⇒Connecting to {0}…
+Seri port bulunamadı. Konsol kablosunu takın; Bluetooth portu kullanacaksanız oturum ayarından seçin.⇒No serial port found. Plug in the console cable; to use a Bluetooth port, choose it in the session settings.
+Birden çok seri port var. Hangisi kullanılsın?\n\n⇒There is more than one serial port. Which one should be used?\n\n
+Port seçilmedi.⇒No port was chosen.
+Oturum kaydı durdu: ⇒Session logging stopped: 
+Oturum kaydı başlatılamadı: ⇒Session logging could not start: 
+  Yeniden bağlanmak için Enter'a basın.⇒  Press Enter to reconnect.
+\r\n\x1b[0m\x1b[90m── kayıt sonu ──\x1b[0m\r\n⇒\r\n\x1b[0m\x1b[90m── end of log ──\x1b[0m\r\n
+\r\n\x1b[0m\x1b[33m── kayıt burada kesiliyor: oturum hâlâ açık, uygulama beklenmedik kapanmış ya da dosya değiştirilmiş ──\x1b[0m\r\n⇒\r\n\x1b[0m\x1b[33m── the log stops here: the session is still open, the application ended unexpectedly, or the file was changed ──\x1b[0m\r\n
+Terminal bileşeni açılamadı. Microsoft Edge WebView2 Runtime kurulu olmalı.\n\n⇒The terminal component could not be opened. Microsoft Edge WebView2 Runtime must be installed.\n\n
+{0} satır yapıştırılacak. Satırlar komut olarak çalışabilir. Devam edilsin mi?⇒{0} lines will be pasted. They may run as commands. Continue?
+Grafit⇒Graphite
+Siyah⇒Black
+Açık⇒Light
+Açık, siyah terminal⇒Light, black terminal
+Lacivert⇒Navy
+Tema kaydedilemedi: ⇒The theme could not be saved: 
+Tara⇒Scan
+Yalnızca dinleyenler⇒Listening only
+Açık portlar⇒Open ports
+Tür⇒Type
+Yerel adres⇒Local address
+Uzak adres⇒Remote address
+Durum⇒State
+Ara⇒Search
+{0} kayıt⇒{0} entries
+{0} adresine {1} ile bağlan⇒Connect to {0} with {1}
+IP adresi⇒IP address
+açık⇒open
+Portlarını tara⇒Scan its ports
+Oturum olarak ekle⇒Add as session
+IP adresini kopyala⇒Copy IP address
+Ağ / aralık⇒Network / range
+yanıt yok⇒no answer
+{0} / {1} adres tarandı, {2} cihaz bulundu⇒{0} / {1} addresses scanned, {2} devices found
+Bağlanmak için hizmete tıklayın, satıra çift tıklayın ya da sağ tuşu kullanın. Yalnızca yönetme yetkiniz olan ağları tarayın.⇒To connect, click a service, double click the row or use the right button. Only scan networks you are allowed to manage.
+Açık port⇒Open port
+Hizmet⇒Service
+Süre⇒Time
+Sunucu⇒Server
+Portlar⇒Ports
+Örnek: 22,80,8000-8100⇒Example: 22,80,8000-8100
+Sunucu adresi geçersiz.⇒Invalid server address.
+{0} / {1} port tarandı, {2} açık⇒{0} / {1} ports scanned, {2} open
+Yalnızca yönetme yetkiniz olan sistemleri tarayın.⇒Only scan systems you are allowed to manage.
+Cihazdan dosya almaya izin ver⇒Allow receiving files from devices
+Yazmaya ve silmeye izin ver⇒Allow writing and deleting
+Tüm ağ bağdaştırıcıları⇒All network adapters
+Seç…⇒Choose…
+Paylaşılan klasör⇒Shared folder
+Dinlenecek adres⇒Listen address
+Kullanıcı⇒User
+TFTP'de parola yoktur, FTP ise parolayı şifresiz gönderir; yalnızca güvendiğiniz ağda ve gerektiği sürece açın. Sekme kapanınca sunucular da durur.⇒TFTP has no password and FTP sends it unencrypted; run them only on a trusted network and only as long as needed. The servers stop when the tab is closed.
+Port geçersiz.⇒Invalid port.
+{0} numaralı port başka bir program tarafından kullanılıyor.⇒Port {0} is in use by another program.
+TFTP sunucusu durduruldu⇒TFTP server stopped
+TFTP sunucusu {0} portunda çalışıyor⇒TFTP server running on port {0}
+FTP sunucusu durduruldu⇒FTP server stopped
+FTP sunucusu {0} portunda çalışıyor⇒FTP server running on port {0}
+Başlat⇒Start
+Dosya sunucusu çalışıyor. Durdurulup sekme kapatılsın mı?⇒A file server is running. Stop it and close the tab?
+SSH tünelleri⇒SSH tunnels
+Tüneller SSH oturumu bağlanınca açılır, kapanınca kapanır. Bu bilgisayardaki portlara yalnızca bu bilgisayardan ulaşılır.\n⇒Tunnels open when the SSH session connects and close with it. Ports on this computer can only be reached from this computer.\n
+Yerel: buradaki port, sunucunun ulaşabildiği hedefe gider.  Uzak: sunucudaki port, buradan ulaşılan hedefe gider.  SOCKS: tarayıcı vekil sunucusu.⇒Local: a port here leads to a target the server can reach.  Remote: a port on the server leads to a target reachable from here.  SOCKS: proxy for browsers.
+Tünel ekle⇒Add tunnel
+Tamam⇒OK
+Hedef: 10.0.0.5:80⇒Target: 10.0.0.5:80
+Yerel⇒Local
+Uzak⇒Remote
+Dinlenen port⇒Listening port
+Hedef⇒Target
+Dinlenen port 1-65535 arasında, hedef "adres:port" biçiminde olmalı.⇒The listening port must be 1-65535 and the target must look like "address:port".
+{0} portu iki kez kullanılmış.⇒Port {0} is used twice.
+\n\nSunucu: {0}\nTür: {1}\nParmak izi: SHA256:{2}\n\n⇒\n\nServer: {0}\nType: {1}\nFingerprint: SHA256:{2}\n\n
+Bu sunucuya ilk kez bağlanılıyor.⇒This is the first connection to this server.
+Anahtara güvenip kaydedilsin mi?⇒Trust the key and save it?
+DİKKAT: Sunucunun anahtarı DEĞİŞMİŞ!\nSunucu yeniden kurulmuş olabilir ya da biri bağlantıyı dinliyor olabilir.⇒WARNING: the server key has CHANGED!\nThe server may have been reinstalled, or someone may be intercepting the connection.
+Eski parmak izi: SHA256:{0}\n\nYeni anahtara yine de güvenilsin mi?⇒Old fingerprint: SHA256:{0}\n\nTrust the new key anyway?
+Oturumlarınızı şifreleyecek ana parolayı belirleyin. Bu parola unutulursa kayıtlar kurtarılamaz.⇒Choose the master password that encrypts your sessions. If it is forgotten, the data cannot be recovered.
+Kasayı açmak için ana parolanızı girin.⇒Enter your master password to open the vault.
+Ana parola⇒Master password
+Ana parola (tekrar)⇒Master password (again)
+Kasayı oluştur⇒Create vault
+Kilidi aç⇒Unlock
+Ana parola en az {0} karakter olmalı.⇒The master password needs at least {0} characters.
+Parolalar aynı değil.⇒The passwords do not match.
+Ana parolayı girin.⇒Enter the master password.
+Uzak bilgisayara gönderir⇒Sends it to the remote computer
+Panoyu gönder⇒Send clipboard
+Buradaki pano metnini uzak bilgisayarın panosuna koyar⇒Puts the clipboard text of this computer on the remote clipboard
+Pencereye sığdır⇒Fit to window
+VNC şifresizdir; güvenmediğiniz ağlarda atlama sunucusu kullanın.⇒VNC is not encrypted; use a jump host on networks you do not trust.
+Uzak ekran⇒Remote screen
+Yeni oturum (Ctrl+N)⇒New session (Ctrl+N)
+Oturum ara…⇒Search sessions…
+Oturum ara⇒Search sessions
+OTURUMLAR⇒SESSIONS
+Metin editörü⇒Text editor
+Ağ araçları ve sunucular⇒Network tools and servers
+Araçlar⇒Tools
+Erişim denetimi⇒Availability check
+Yedekle, geri yükle, içe aktar⇒Back up, restore, import
+Yedekle ve içe aktar⇒Back up and import
+Tema ve görünüm⇒Theme and appearance
+Tema⇒Theme
+Oturum ağacı⇒Session tree
+Hızlı bağlan: kullanıcı@sunucu:port⇒Quick connect: user@server:port
+Hızlı bağlan⇒Quick connect
+ssh:// (varsayılan), sftp://, scp://, telnet://, rdp://, vnc://, raw:// ya da COM3:9600 yazıp Enter'a basın⇒Type ssh:// (default), sftp://, scp://, telnet://, rdp://, vnc://, raw:// or COM3:9600 and press Enter
+MultiExec: yazılanı işaretli tüm terminallere gönder⇒MultiExec: send what you type to all marked terminals
+Tek ekran⇒Single view
+Yan yana iki oturum⇒Two sessions side by side
+Yan yana⇒Side by side
+Dörtlü ekran⇒Four views
+Sekmeler⇒Tabs
+Yan yana aç⇒Open side by side
+Kapat⇒Close
+MultiExec'e dahil⇒Included in MultiExec
+Sekmeyi kapat (Ctrl+F4)⇒Close tab (Ctrl+F4)
+Sekmeyi kapat⇒Close tab
+Soldan bir oturuma çift tıklayın ya da yeni bir oturum ekleyin.⇒Double click a session on the left or add a new one.
+Bağlantı türü⇒Connection type
+Boş bırakılırsa adres kullanılır⇒The address is used when empty
+IP adresi ya da ad⇒IP address or name
+Komut⇒Command
+Web adresi⇒Web address
+Boşsa bağlanırken sorulur⇒Asked when connecting if empty
+Özel anahtar⇒Private key
+Kaldır⇒Remove
+Dosya seç…⇒Choose file…
+Anahtar parolası⇒Key passphrase
+SSH Agent'taki anahtarları kullan (Windows OpenSSH ya da Pageant)⇒Use the keys in the SSH agent (Windows OpenSSH or Pageant)
+Atlama sunucusu⇒Jump host
+Bağlantı bu SSH oturumu üzerinden geçer (Jump Host / ProxyJump)⇒The connection goes through this SSH session (Jump Host / ProxyJump)
+Tüneller⇒Tunnels
+Düzenle…⇒Edit…
+Tünelleri düzenle⇒Edit tunnels
+Yalnızca izle (fare ve klavye gönderme)⇒View only (do not send mouse and keyboard)
+Etki alanı⇒Domain
+İsteğe bağlı⇒Optional
+Pano paylaşımı⇒Share clipboard
+Yerel diskleri uzak bilgisayara aç⇒Share local drives with the remote computer
+Seri port⇒Serial port
+Aç⇒Open
+Hız (baud)⇒Speed (baud)
+Veri biti⇒Data bits
+Eşlik (parity)⇒Parity
+Durdurma biti⇒Stop bits
+Akış denetimi⇒Flow control
+Terminal çıktısını şifreli kaydet⇒Log the terminal output, encrypted
+Etiketler⇒Tags
+Örnek: prod, istanbul⇒Example: prod, london
+Notlar⇒Notes
+Ara…⇒Search…
+Düzenli ifade (regex)⇒Regular expression
+Büyük/küçük harf ayrımı⇒Match case
+Dil kaydedilemedi: ⇒The language could not be saved: 

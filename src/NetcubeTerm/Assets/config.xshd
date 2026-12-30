@@ -1,0 +1,13 @@
+<SyntaxDefinition name="Config" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+  <Color name="Comment" foreground="#7D8FA1"/><Color name="String" foreground="#8FD6A0"/><Color name="Keyword" foreground="#C58AF0"/>
+  <Color name="Number" foreground="#E8C25A"/><Color name="Variable" foreground="#5AA9F0"/><Color name="Section" foreground="#3FD0C4" fontWeight="bold"/>
+  <RuleSet>
+    <Span color="Comment"><Begin>(?&lt;![^\s])[\#;!]</Begin></Span>
+    <Span color="String"><Begin>"</Begin><End>"</End><RuleSet><Span begin="\\" end="."/></RuleSet></Span>
+    <Span color="String"><Begin>(?&lt;!\w)'</Begin><End>'</End></Span>
+    <Rule color="Section">^\s*\[[^\]]+\]</Rule>
+    <Rule color="Variable">\$\{?\w+\}?|^\s*[\w.\-]+(?=\s*[:=])</Rule>
+    <Keywords color="Keyword"><Word>if</Word><Word>then</Word><Word>else</Word><Word>elif</Word><Word>fi</Word><Word>for</Word><Word>in</Word><Word>do</Word><Word>done</Word><Word>while</Word><Word>case</Word><Word>esac</Word><Word>function</Word><Word>return</Word><Word>export</Word><Word>local</Word><Word>true</Word><Word>false</Word><Word>yes</Word><Word>no</Word><Word>on</Word><Word>off</Word></Keywords>
+    <Rule color="Number">\b\d+(\.\d+)*\b</Rule>
+  </RuleSet>
+</SyntaxDefinition>

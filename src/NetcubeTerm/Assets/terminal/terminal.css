@@ -1,0 +1,10 @@
+html,body{margin:0;height:100%;background:#1e1e1e;overflow:hidden}
+#term{position:absolute;inset:4px 0 0 6px}
+body.log #term{overflow:auto}
+#find{position:absolute;top:8px;right:22px;z-index:10;background:#2d2d2d;border:1px solid #4a4a4a;border-radius:6px;padding:5px;box-shadow:0 4px 14px #0008}
+#find input{background:#1e1e1e;color:#d4d4d4;border:1px solid #4a4a4a;border-radius:4px;padding:4px 7px;width:190px;outline:none}
+#find input:focus{border-color:#6c9bc7}
+#find button{background:none;border:0;color:#b0b0b0;cursor:pointer;padding:4px 6px}
+
+#find button.on{color:#fff;background:#4a6a88;border-radius:4px}
+#find input.none{border-color:#e05a55}

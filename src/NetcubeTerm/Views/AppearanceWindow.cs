@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace NetcubeTerm.Views
+{
+    /// <summary>Terminal font, history length and window transparency.</summary>
+    public sealed class AppearanceWindow : BrandWindow
+    {
+        public AppearanceWindow(Action<int> previewOpacity)
+        {
+            var data = App.Vault.Data;
+            Title = Tr("Görünüm ayarları"); Owner = Application.Current.MainWindow; Width = 460; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            var font = new ComboBox(); foreach (var f in Fonts()) font.Items.Add(f);
+            if (!font.Items.Contains(data.FontFamily)) font.Items.Insert(0, data.FontFamily);
+            font.SelectedItem = data.FontFamily;
+            var size = new ComboBox(); foreach (var n in Enumerable.Range(8, 25)) size.Items.Add(n); size.SelectedItem = data.FontSize;
+            var lines = new ComboBox(); foreach (var n in new[] { 1000, 5000, 20000, 50000, 100000, 200000 }) lines.Items.Add(new ComboBoxItem { Content = n.ToString("N0"), Tag = n, IsSelected = n == data.Scrollback });
+            if (lines.SelectedIndex < 0) lines.SelectedIndex = 2;
+            var opacity = new Slider { Minimum = 50, Maximum = 100, TickFrequency = 5, IsSnapToTickEnabled = true, Value = data.Opacity, VerticalAlignment = VerticalAlignment.Center };
+            var percent = new TextBlock { Width = 44, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            void ShowPercent() => percent.Text = Percent((int)opacity.Value);
+            ShowPercent(); opacity.ValueChanged += (_, _) => { ShowPercent(); previewOpacity((int)opacity.Value); };
+            var slider = new DockPanel(); DockPanel.SetDock(percent, Dock.Right); slider.Children.Add(percent); slider.Children.Add(opacity);
+            var root = new StackPanel { Margin = new Thickness(18) };
+            foreach (var (text, control) in new (string, FrameworkElement)[] { (Tr("Yazı tipi"), font), (Tr("Yazı boyutu"), size), (Tr("Geçmiş satır sayısı"), lines), (Tr("Pencere görünürlüğü"), slider) })
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+                row.Children.Add(new Label { Content = text, Width = 150 }); row.Children.Add(control);
+                System.Windows.Automation.AutomationProperties.SetName(control == slider ? opacity : control, text);
+                root.Children.Add(row);
+            }
+            var ok = new Button { Content = Tr("Kaydet"), IsDefault = true, MinWidth = 90, Style = (Style)Application.Current.FindResource("Primary") };
+            ok.Click += (_, _) =>
+            {
+                data.FontFamily = (string)font.SelectedItem; data.FontSize = (int)size.SelectedItem; data.Scrollback = (int)((ComboBoxItem)lines.SelectedItem).Tag; data.Opacity = (int)opacity.Value;
+                DialogResult = true;
+            };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
+            buttons.Children.Add(ok); buttons.Children.Add(new Button { Content = Tr("Vazgeç"), IsCancel = true, MinWidth = 90, Margin = new Thickness(8, 0, 0, 0) });
+            root.Children.Add(buttons);
+            Content = root;
+        }
+
+        /// <summary>Installed fonts whose letters all have the same width.</summary>
+        public static List<string> Fonts()
+        {
+            var result = new List<string>();
+            foreach (var f in System.Windows.Media.Fonts.SystemFontFamilies)
+                try
+                {
+                    if (!new Typeface(f, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal).TryGetGlyphTypeface(out var g)) continue;
+                    double Width(char c) => g.CharacterToGlyphMap.TryGetValue(c, out var i) ? g.AdvanceWidths[i] : -1;
+                    double w = Width('i');
+                    if (w > 0 && w == Width('W') && w == Width('0') && w == Width('.'))
+                        result.Add(f.FamilyNames.TryGetValue(System.Windows.Markup.XmlLanguage.GetLanguage("en-us"), out var name) ? name : f.Source);
+                }
+                catch (Exception e) when (e is System.IO.IOException || e is ArgumentException || e is NotSupportedException || e is UnauthorizedAccessException) { } // damaged font file
+            return result.Distinct().OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+    }
+}

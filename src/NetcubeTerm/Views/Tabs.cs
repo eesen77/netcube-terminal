@@ -1,0 +1,229 @@
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows.Controls;
+using System.Windows.Media;
+using NetcubeTerm.Connections;
+using NetcubeTerm.Core;
+using Renci.SshNet.Common;
+
+namespace NetcubeTerm.Views
+{
+    public enum TabState { Idle, Connecting, Connected, Closed }
+
+    /// <summary>Content of one tab. It stays in the visual tree while hidden, so sessions keep running.</summary>
+    public abstract class TabView : UserControl, IDisposable, INotifyPropertyChanged
+    {
+        private TabState _state;
+        private string _title = "";
+        public string Title { get => _title; protected set { if (_title == value) return; _title = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title))); } }
+        public string Glyph { get; protected set; } = "";
+        public Session? Session { get; protected set; }
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public event Action? StateChanged;
+
+        public TabState State
+        {
+            get => _state;
+            protected set { _state = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StateBrush))); StateChanged?.Invoke(); }
+        }
+        public virtual string? CloseWarning => _state == TabState.Connected ? TrF($"\"{Title}\" bağlantısı kapatılsın mı?") : null;
+        public Brush StateBrush => _state switch
+        {
+            TabState.Connected => Ui.Brush("Ok"), TabState.Connecting => Ui.Brush("Warn"), TabState.Closed => Ui.Brush("Danger"), _ => Brushes.Transparent
+        };
+        public void ThemeChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StateBrush)));
+        public virtual void Activated() { }
+        public virtual void SetFontSize(int px) { }
+        /// <summary>Font family or history length changed in the vault.</summary>
+        public virtual void SetFont() { }
+        public abstract void Dispose();
+    }
+
+    public sealed class TerminalTab : TabView
+    {
+        private readonly TerminalView _view = new();
+        private ITerminalConnection? _connection;
+        private SessionLogWriter? _log;
+        private readonly Login _login = new();
+        private readonly Route _route = new();
+        private bool _disposed;
+
+        public TerminalTab(Session s, Action<int> zoom)
+        {
+            Session = s; Title = s.DisplayName; Glyph = Ui.Glyph(s.Protocol);
+            Content = _view;
+            _view.Ready += () => _ = ConnectAsync();
+            _view.Input += OnInput;
+            _view.Zoom += zoom;
+            _view.Break += () => TrySend(c => { if (c is SerialConnection s1) s1.SendBreak(); else if (c is TelnetConnection t) t.SendBreak(); });
+            _view.Resized += (c, r) => { _log?.Resize(c, r); TrySend(x => x.Resize(c, r)); };
+        }
+
+        private async Task<ITerminalConnection> CreateAsync(Session s)
+        {
+            void Info(string text) => Notice(text, 90);
+            switch (s.Protocol)
+            {
+                case Protocol.Serial: return new SerialConnection(s);
+                case Protocol.Shell: return new ShellConnection(s.Command);
+                case Protocol.Telnet: { var at = await _route.OpenAsync(s, Info); return new TelnetConnection(at.Host, at.Port); }
+                case Protocol.Raw: { var at = await _route.OpenAsync(s, Info); return new RawConnection(at.Host, at.Port); }
+                default: return new SshConnection(s, await _route.ConnectAsync(s, _login, i => new Renci.SshNet.SshClient(i), Info), Info);
+            }
+        }
+
+        internal static string? KnownHost(string id) => App.Vault.Data.KnownHosts.TryGetValue(id, out var f) ? f : null;
+
+        private async Task ConnectAsync()
+        {
+            if (State == TabState.Connecting || State == TabState.Connected || _disposed) return;
+            State = TabState.Connecting;
+            ITerminalConnection? conn = null;
+            try
+            {
+                var s = Session!;
+                if (s.Protocol == Protocol.Serial && s.SerialPort == Session.AutoPort)
+                {
+                    var port = await FindPortAsync();
+                    if (_disposed) return;
+                    if (port == null) return;
+                    s = s.Clone(); s.SerialPort = port;
+                }
+                Notice(s.Protocol == Protocol.Shell ? TrF($"{s.Command} başlatılıyor…") : TrF($"{s.Endpoint} adresine bağlanılıyor…"), 90);
+                conn = await CreateAsync(s);
+                if (_disposed) { conn.Dispose(); return; }
+                _connection = conn;
+                var current = conn;
+                bool first = true;
+                conn.Data += d =>
+                {
+                    // Opened on first output, so failed attempts leave no empty logs.
+                    if (first) { first = false; if (_connection == current) StartLog(s); }
+                    _log?.Output(d); _view.Write(d);
+                };
+                conn.Closed += r => Dispatcher.BeginInvoke(new Action(() => { if (_connection == current) Ended(_route.Error ?? r); }));
+                await Task.Run(() => current.Connect(_view.Cols, _view.Rows));
+                if (_disposed) { conn.Dispose(); return; }
+                if (_connection != conn) return; // the remote side already closed it
+                State = TabState.Connected;
+                // The window may have been resized while connecting.
+                TrySend(x => x.Resize(_view.Cols, _view.Rows));
+            }
+            catch (Exception e)
+            {
+                if (_disposed) return;
+                Ended(_route.Error ?? SshSupport.Describe(e));
+            }
+        }
+
+        /// <summary>The port Windows reports now; asks when there are several, null when none was chosen.</summary>
+        private async Task<string?> FindPortAsync()
+        {
+            var ports = SerialConnection.Candidates(await Task.Run(SerialConnection.Ports));
+            if (_disposed) return null;
+            if (ports.Count == 1) return ports[0].port;
+            if (ports.Count == 0)
+            { Ended(Tr("Seri port bulunamadı. Konsol kablosunu takın; Bluetooth portu kullanacaksanız oturum ayarından seçin.")); return null; }
+            var list = string.Join("\n", ports.ConvertAll(p => $"{p.port}  –  {p.device}"));
+            var answer = Ui.Prompt(Title, Tr("Birden çok seri port var. Hangisi kullanılsın?\n\n") + list, ports[0].port)?.Trim().ToUpperInvariant();
+            if (string.IsNullOrEmpty(answer)) { Ended(Tr("Port seçilmedi.")); return null; }
+            return answer;
+        }
+
+        private void StartLog(Session s)
+        {
+            if (!s.LogEnabled) return;
+            try
+            {
+                _log = new SessionLogWriter(App.Vault, App.LogDir, Title, s.Endpoint);
+                _log.Failed += m => Notice(Tr("Oturum kaydı durdu: ") + m, 31);
+                _log.Resize(_view.Cols, _view.Rows);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            { Notice(Tr("Oturum kaydı başlatılamadı: ") + e.Message, 31); }
+        }
+
+        private void StopLog() { _log?.Dispose(); _log = null; }
+
+        private void Ended(string reason)
+        {
+            if (_disposed) return;
+            var c = _connection; _connection = null;
+            // Disposing an SSH client can wait on the network.
+            if (c != null) Task.Run(() => c.Dispose());
+            StopLog();
+            State = TabState.Closed;
+            Notice(reason + Tr("  Yeniden bağlanmak için Enter'a basın."), 33);
+        }
+
+        private void Notice(string text, int color) => _view.Write($"\r\n\x1b[0m\x1b[{color}m[{Brand.Name}] {text}\x1b[0m\r\n");
+
+        /// <summary>Raised for typed input only, so MultiExec can repeat it elsewhere.</summary>
+        public event Action<TerminalTab, byte[]>? Typed;
+        public void SendInput(byte[] data) => TrySend(c => c.Send(data));
+
+        private void OnInput(byte[] data, bool typed)
+        {
+            if (State == TabState.Connected) { SendInput(data); if (typed) Typed?.Invoke(this, data); }
+            else if (State == TabState.Closed && data.Length == 1 && data[0] == 13) _ = ConnectAsync();
+        }
+
+        private void TrySend(Action<ITerminalConnection> action)
+        {
+            var c = _connection;
+            if (c == null || State != TabState.Connected) return;
+            try { action(c); } catch (Exception e) { Ended(SshSupport.Describe(e)); }
+        }
+
+        public override void Activated() => _view.FocusTerminal();
+        public override void SetFontSize(int px) => _view.SetFontSize(px);
+        public override void SetFont() => _view.SetFont();
+
+        public override void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _view.Dispose(); // first: releases a reader blocked in Write
+            var c = _connection; _connection = null;
+            if (c != null) Task.Run(() => c.Dispose());
+            _route.Dispose();
+            StopLog();
+        }
+    }
+
+    public sealed class LogViewTab : TabView
+    {
+        private readonly TerminalView _view = new(true);
+        private volatile bool _disposed;
+
+        public LogViewTab(LogInfo log, Action<int> zoom)
+        {
+            Title = $"{log.Name} · {log.Started:dd.MM HH:mm}"; Glyph = "\uE81C";
+            Content = _view;
+            _view.Zoom += zoom;
+            _view.Ready += () => Task.Run(() =>
+            {
+                bool complete = false;
+                try
+                {
+                    foreach (var r in SessionLogReader.Read(App.Vault, log.Path))
+                    {
+                        if (_disposed) return;
+                        if (r.Type == LogRecordType.Output) _view.Write(r.Data);
+                        else if (r.Type == LogRecordType.Resize) _view.SetSize(BitConverter.ToInt32(r.Data, 0), BitConverter.ToInt32(r.Data, 4));
+                        else if (r.Type == LogRecordType.End) complete = true;
+                    }
+                }
+                catch (IOException e) { _view.Write($"\r\n\x1b[31m{e.Message}\x1b[0m\r\n"); }
+                _view.Write(complete ? Tr("\r\n\x1b[0m\x1b[90m── kayıt sonu ──\x1b[0m\r\n")
+                    : Tr("\r\n\x1b[0m\x1b[33m── kayıt burada kesiliyor: oturum hâlâ açık, uygulama beklenmedik kapanmış ya da dosya değiştirilmiş ──\x1b[0m\r\n"));
+            });
+        }
+
+        public override void Activated() => _view.FocusTerminal();
+        public override void SetFontSize(int px) => _view.SetFontSize(px);
+        public override void Dispose() { _disposed = true; _view.Dispose(); }
+    }
+}

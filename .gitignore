@@ -1,0 +1,12 @@
+bin/
+obj/
+dist/
+.vs/
+*.user
+*.ncv
+*.nclog
+*.ncbackup
+*.mxtsessions
+MobaXterm*.ini
+*.mobaconf
+confCons*.xml*
