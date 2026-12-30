@@ -8,7 +8,7 @@ using System.Windows.Media;
 
 namespace NetcubeTerm.Views
 {
-    /// <summary>Terminal font, history length, window transparency and locking.</summary>
+    /// <summary>Terminal, window, start and locking settings.</summary>
     public sealed class AppearanceWindow : BrandWindow
     {
         public AppearanceWindow(Action<int> previewOpacity)
@@ -30,20 +30,24 @@ namespace NetcubeTerm.Views
             var idle = new ComboBox(); foreach (var n in new[] { 0, 5, 10, 15, 30, 60 }) idle.Items.Add(new ComboBoxItem { Content = n == 0 ? Tr("Kapalı") : TrF($"{n} dakika boş kalınca"), Tag = n, IsSelected = n == data.LockMinutes });
             if (idle.SelectedIndex < 0) idle.SelectedIndex = 3;
             var withWindows = new CheckBox { Content = Tr("Windows kilitlenince de kilitle"), IsChecked = data.LockWithWindows, Margin = new Thickness(150, 0, 0, 12) };
+            var tabs = new ComboBox(); foreach (var (text, n) in new[] { (Tr("Boş başla"), 0), (Tr("Son sekmeleri göster, bağlanma"), 1), (Tr("Son sekmeleri aç ve bağlan"), 2) }) tabs.Items.Add(new ComboBoxItem { Content = text, Tag = n, IsSelected = n == data.RestoreTabs });
+            CheckBox Check(string text, bool on) => new() { Content = text, IsChecked = on, Margin = new Thickness(150, 0, 0, 12) };
+            var reconnect = Check(Tr("Kopan bağlantıyı kendiliğinden yeniden kur"), data.AutoReconnect); var colours = Check(Tr("Çıktıda durumları ve adresleri renklendir"), data.Highlight);
             var root = new StackPanel { Margin = new Thickness(18) };
-            foreach (var (text, control) in new (string, FrameworkElement)[] { (Tr("Yazı tipi"), font), (Tr("Yazı boyutu"), size), (Tr("Geçmiş satır sayısı"), lines), (Tr("Pencere görünürlüğü"), slider), (Tr("Otomatik kilit"), idle) })
+            foreach (var (text, control) in new (string, FrameworkElement)[] { (Tr("Yazı tipi"), font), (Tr("Yazı boyutu"), size), (Tr("Geçmiş satır sayısı"), lines), (Tr("Pencere görünürlüğü"), slider), (Tr("Açılışta"), tabs), (Tr("Otomatik kilit"), idle) })
             {
                 var row = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
                 row.Children.Add(new Label { Content = text, Width = 150 }); row.Children.Add(control);
                 System.Windows.Automation.AutomationProperties.SetName(control == slider ? opacity : control, text);
                 root.Children.Add(row);
             }
-            root.Children.Add(withWindows);
+            root.Children.Add(withWindows); root.Children.Add(reconnect); root.Children.Add(colours);
             var ok = new Button { Content = Tr("Kaydet"), IsDefault = true, MinWidth = 90, Style = (Style)Application.Current.FindResource("Primary") };
             ok.Click += (_, _) =>
             {
                 data.FontFamily = (string)font.SelectedItem; data.FontSize = (int)size.SelectedItem; data.Scrollback = (int)((ComboBoxItem)lines.SelectedItem).Tag; data.Opacity = (int)opacity.Value;
                 data.LockMinutes = (int)((ComboBoxItem)idle.SelectedItem).Tag; data.LockWithWindows = withWindows.IsChecked == true;
+                data.RestoreTabs = (int)((ComboBoxItem)tabs.SelectedItem).Tag; data.AutoReconnect = reconnect.IsChecked == true; data.Highlight = colours.IsChecked == true;
                 DialogResult = true;
             };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };

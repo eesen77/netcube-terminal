@@ -15,6 +15,7 @@ namespace NetcubeTerm.Connections
 
         public event Action<byte[]>? Data;
         public event Action<string>? Closed;
+        public bool Lost { get; private set; }
 
         public TelnetConnection(string host, int port)
         {
@@ -50,7 +51,7 @@ namespace NetcubeTerm.Connections
                     if (data.Length > 0) Data?.Invoke(data);
                 }
             }
-            catch (Exception e) { reason = e.Message; }
+            catch (Exception e) { reason = e.Message; Lost = true; }
             if (!_disposed) Closed?.Invoke(reason);
         }
 

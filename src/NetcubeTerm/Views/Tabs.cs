@@ -49,6 +49,8 @@ namespace NetcubeTerm.Views
         private readonly Login _login = new();
         private readonly Route _route = new();
         private TelnetLogin? _auto;
+        private readonly Reconnect _again = new();
+        private System.Threading.CancellationTokenSource? _waiting;
         private bool _disposed;
 
         public TerminalTab(Session s, Action<int> zoom)
@@ -80,6 +82,7 @@ namespace NetcubeTerm.Views
         private async Task ConnectAsync()
         {
             if (State == TabState.Connecting || State == TabState.Connected || _disposed) return;
+            _waiting?.Cancel(); _waiting = null;
             State = TabState.Connecting;
             ITerminalConnection? conn = null;
             try
@@ -106,18 +109,19 @@ namespace NetcubeTerm.Views
                     _log?.Output(d); _view.Write(d);
                     if (_auto is { Done: false } auto && auto.Feed(System.Text.Encoding.UTF8.GetString(d)) is { } answer) current.Send(answer);
                 };
-                conn.Closed += r => Dispatcher.BeginInvoke(new Action(() => { if (_connection == current) Ended(_route.Error ?? r); }));
+                conn.Closed += r => Dispatcher.BeginInvoke(new Action(() => { if (_connection == current) Ended(_route.Error ?? r, _again.Wanted(current.Lost)); }));
                 await Task.Run(() => current.Connect(_view.Cols, _view.Rows));
                 if (_disposed) { conn.Dispose(); return; }
                 if (_connection != conn) return; // the remote side already closed it
-                State = TabState.Connected;
+                State = TabState.Connected; _again.Connected();
                 // The window may have been resized while connecting.
                 TrySend(x => x.Resize(_view.Cols, _view.Rows));
             }
             catch (Exception e)
             {
                 if (_disposed) return;
-                Ended(_route.Error ?? SshSupport.Describe(e));
+                // Refused logins are not repeated: that could lock the account.
+                Ended(_route.Error ?? SshSupport.Describe(e), _again.Trying && !(e is SshAuthenticationException || e is OperationCanceledException));
             }
         }
 
@@ -150,7 +154,7 @@ namespace NetcubeTerm.Views
 
         private void StopLog() { _log?.Dispose(); _log = null; }
 
-        private void Ended(string reason)
+        private void Ended(string reason, bool again = false)
         {
             if (_disposed) return;
             var c = _connection; _connection = null;
@@ -158,7 +162,16 @@ namespace NetcubeTerm.Views
             if (c != null) Task.Run(() => c.Dispose());
             StopLog();
             State = TabState.Closed;
-            Notice(reason + Tr("  Yeniden bağlanmak için Enter'a basın."), 33);
+            if (again && App.Vault.Data.AutoReconnect && Session!.Protocol != Protocol.Serial && Session.Protocol != Protocol.Shell && _again.Next() is { } delay) _ = WaitAsync(reason, delay);
+            else { _again.Stop(); Notice(reason + Tr("  Yeniden bağlanmak için Enter'a basın."), 33); }
+        }
+
+        private async Task WaitAsync(string reason, TimeSpan delay)
+        {
+            var stop = _waiting = new System.Threading.CancellationTokenSource();
+            Notice(reason + TrF($"  {(int)delay.TotalSeconds} sn sonra yeniden denenecek. Hemen: Enter, vazgeç: Esc."), 33);
+            try { await Task.Delay(delay, stop.Token); } catch (OperationCanceledException) { return; }
+            if (!_disposed) await ConnectAsync();
         }
 
         private void Notice(string text, int color) => _view.Write($"\r\n\x1b[0m\x1b[{color}m[{Brand.Name}] {text}\x1b[0m\r\n");
@@ -169,8 +182,9 @@ namespace NetcubeTerm.Views
 
         private void OnInput(byte[] data, bool typed)
         {
-            if (State == TabState.Connected) { SendInput(data); if (typed) _auto = null; if (typed) Typed?.Invoke(this, data); }
+            if (State == TabState.Connected) { if (typed) _again.Typed(data); SendInput(data); if (typed) _auto = null; if (typed) Typed?.Invoke(this, data); }
             else if (State == TabState.Closed && data.Length == 1 && data[0] == 13) _ = ConnectAsync();
+            else if (_waiting != null && data.Length == 1 && data[0] == 27) { _waiting.Cancel(); _waiting = null; _again.Stop(); Notice(Tr("Yeniden bağlanmaktan vazgeçildi. Bağlanmak için Enter'a basın."), 33); }
         }
 
         private void TrySend(Action<ITerminalConnection> action)
@@ -188,6 +202,7 @@ namespace NetcubeTerm.Views
         {
             if (_disposed) return;
             _disposed = true;
+            _waiting?.Cancel();
             _view.Dispose(); // first: releases a reader blocked in Write
             var c = _connection; _connection = null;
             if (c != null) Task.Run(() => c.Dispose());

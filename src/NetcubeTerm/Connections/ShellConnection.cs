@@ -18,6 +18,7 @@ namespace NetcubeTerm.Connections
 
         public event Action<byte[]>? Data;
         public event Action<string>? Closed;
+        public bool Lost => false;
 
         public ShellConnection(string command) => _command = command;
 

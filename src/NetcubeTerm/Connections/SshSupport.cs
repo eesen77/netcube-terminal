@@ -93,6 +93,7 @@ namespace NetcubeTerm.Connections
 
         public event Action<byte[]>? Data;
         public event Action<string>? Closed;
+        public bool Lost { get; private set; }
 
         /// <param name="client">Connected client; owned from here on.</param>
         public SshConnection(Session s, SshClient client, Action<string> notice) { _session = s; _client = client; _notice = notice; }
@@ -114,7 +115,7 @@ namespace NetcubeTerm.Connections
         public void Connect(int cols, int rows)
         {
             StartTunnels();
-            _client.ErrorOccurred += (_, e) => RaiseClosed(SshSupport.Describe(e.Exception));
+            _client.ErrorOccurred += (_, e) => { Lost = true; RaiseClosed(SshSupport.Describe(e.Exception)); };
             _shell = _client.CreateShellStream("xterm-256color", (uint)cols, (uint)rows, 0, 0, 64 * 1024);
             new System.Threading.Thread(ReadLoop) { IsBackground = true, Name = "ssh-read" }.Start();
         }
@@ -133,7 +134,9 @@ namespace NetcubeTerm.Connections
                     Data?.Invoke(d);
                 }
             }
-            catch (Exception e) { reason = SshSupport.Describe(e); }
+            catch (Exception e) { reason = SshSupport.Describe(e); Lost = true; }
+            // The server ends a session by closing the channel; the connection itself is still there then.
+            if (!_disposed && !_client.IsConnected) Lost = true;
             RaiseClosed(reason);
         }
 

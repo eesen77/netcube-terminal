@@ -12,12 +12,16 @@ Windows için küçük, sekmeli bağlantı yöneticisi. Oturumlar klasörlerde d
 
 - **Oturum türleri:** SSH, SFTP, SCP, Telnet, ham TCP, seri port, RDP ve VNC (sekme içinde), yerel kabuk (PowerShell, cmd, WSL), web tarayıcı
 - **Yapılandırma yedeği:** seçilen switch, router ve güvenlik duvarlarının yapılandırmasını SSH ya da Telnet ile toplu alır, şifreli saklar, yalnızca değişen sürümü ekler ve iki sürüm arasındaki farkı renkli gösterir (Cisco, Aruba, Huawei, Comware, FortiGate, Juniper, MikroTik ya da kendi komutunuz)
+- **Günlük yedek:** işaretlediğiniz cihazların yapılandırması program açıkken her gün alınır; değişen ya da alınamayan cihaz varsa bildirilir
 - **Klasörden devralma:** kullanıcı adı, parola, enable parolası, etki alanı ve atlama sunucusu klasöre bir kez yazılır, alttaki oturumlar kullanır
 - **Otomatik kilit:** boşta kalınca, Windows kilitlenince ya da Ctrl+Shift+L ile; bağlantılar sürer, ekran ana parolayla açılır
 - **Atlama sunucusu (Jump Host):** bağlantı bir ya da birkaç SSH sunucusunun üzerinden geçer; SSH, SFTP, SCP, Telnet, ham TCP, RDP ve VNC ile çalışır
 - **SSH tünelleri:** yerel, uzak ve SOCKS port yönlendirme; oturumla birlikte açılır
 - **SSH Agent:** Windows OpenSSH agent ve Pageant içindeki anahtarlarla giriş
-- **Komutlar ve makrolar:** sık kullanılan komutları saklar, yazdıklarınızı makro olarak kaydeder; tek tıkla etkin terminale ya da MultiExec terminallerine gönderir
+- **Yeniden bağlanma:** kopan SSH, Telnet ve ham TCP bağlantısı kendiliğinden geri kurulur; `exit` ile ya da sunucunun kapattığı oturuma karışmaz, `reload` sonrası cihazı bekler
+- **Son sekmeler:** program kaldığınız sekmelerle açılır, siz istemeden bağlanmaz (ayarlardan değiştirilir)
+- **Çıktı renklendirme:** `up`, `down`, `error` gibi durumlar ve IP / MAC adresleri renklenir
+- **Komutlar ve makrolar:** sık kullanılan komutları saklar, yazdıklarınızı makro olarak kaydeder; tek tıkla etkin terminale ya da MultiExec terminallerine gönderir; `interface {port}` gibi alanları gönderirken sorar
 - **Terminal ayarları:** yazı tipi, geçmiş satır sayısı, pencere saydamlığı; düzenli ifadeyle (regex) arama
 - **Etiketler:** oturumları etiketle arama
 - **RDP görüntüsü:** pencereye uydurma, sabit çözünürlük, %100-250 ölçek, tam ekran (çıkış: Ctrl+Alt+Break)
@@ -67,7 +71,7 @@ Windows 10 1809+ / 11 (x64) ve Edge WebView2 Runtime (Windows 11'de hazır gelir
 - SSH sunucu anahtarları ilk bağlantıda onaylatılır, değişirse uyarı verilir.
 - Kasa açıkken veriler bellekte çözülmüş durur. Otomatik kilit yalnızca ekranı korur; bağlantılar sürdüğü için veriler bellekte kalır.
 - Yapılandırma yedeği yalnızca okuma komutları gönderir. Aynı giriş üç kez reddedilirse hesap kilitlenmesin diye durur.
-- Program kendiliğinden hiçbir yere bağlanmaz; güncelleme denetimi varsayılan olarak kapalıdır ve GitHub'a kişisel bilgi göndermez.
+- Siz açmadıkça (günlük yedek, "aç ve bağlan" ayarı, erişim denetimi) program açılışta hiçbir yere bağlanmaz; güncelleme denetimi varsayılan olarak kapalıdır ve GitHub'a kişisel bilgi göndermez.
 - Tüneller bu bilgisayarda yalnızca 127.0.0.1 üzerinde dinler.
 - TFTP, FTP, Telnet, ham TCP ve VNC şifresizdir; yalnızca güvenilen ağda ya da atlama sunucusu üzerinden kullanın.
 

@@ -1,5 +1,5 @@
 'use strict';
-// Host → page: d<base64> data, s<cols>,<rows> size, p<text> paste, f<px> font size, F<name> font, h<lines> history, t<name> theme, g focus
+// Host → page: d<base64> data, s<cols>,<rows> size, p<text> paste, f<px> font size, F<name> font, h<lines> history, t<name> theme, g focus, H0/H1 highlighting
 // Page → host: r<cols>,<rows> size, a ack, i<text> typed input, n<text> automatic reply, b<latin1> binary, c<text> copy, v paste request, l<url>, z±1 zoom, k break signal
 const host = window.chrome.webview, post = m => host.postMessage(m);
 const params = new URLSearchParams(location.search), isLog = params.has('log');
@@ -25,9 +25,10 @@ term.open(document.getElementById('term'));
 // Replies the terminal sends by itself (status, focus, mouse, colour queries): MultiExec must not copy these to other hosts.
 const auto = /^\x1b(\[[?>=]?[\d;]*\$?[cRny]|\[[IO]|\[<|\[M|[\]P])/;
 
+const colours = highlight.attach(term, params.has('hl'));
 function paint(name) {
   const p = palettes[name] || palettes.grafit;
-  term.options.theme = p; document.body.style.background = p.background;
+  term.options.theme = p; document.body.style.background = p.background; colours.repaint();
 }
 paint(params.get('theme'));
 
@@ -87,6 +88,7 @@ host.addEventListener('message', e => {
     case 'h': if (!isLog) term.options.scrollback = +body; break;
     case 't': paint(body); break;
     case 'g': term.focus(); break;
+    case 'H': colours.enable(body === '1'); break;
   }
 });
 doFit();

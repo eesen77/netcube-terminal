@@ -18,6 +18,7 @@ namespace NetcubeTerm.Views
         private const string Origin = "https://terminal.netcube.invalid/";
         private const int MaxQueued = 2 * 1024 * 1024, MaxBatch = 256 * 1024;
         private static Task<CoreWebView2Environment>? _environment;
+        private static bool _loaderSet;
 
         private readonly WebView2 _web = new() { DefaultBackgroundColor = System.Drawing.Color.Black };
         private readonly bool _log;
@@ -50,8 +51,13 @@ namespace NetcubeTerm.Views
         private static Task<CoreWebView2Environment> CreateEnvironment()
         {
             var local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Brand.Folder);
-            CoreWebView2Environment.SetLoaderDllFolderPath(Embedded.NativeFolder(local));
-            return CoreWebView2Environment.CreateAsync(null, Path.Combine(local, "WebView2"),
+            // Allowed only once per process, also when creating the environment failed and is tried again.
+            if (!_loaderSet) { CoreWebView2Environment.SetLoaderDllFolderPath(Embedded.NativeFolder(local)); _loaderSet = true; }
+            var profile = Path.Combine(local, "WebView2");
+#if DEBUG
+            if (Environment.GetEnvironmentVariable("NETCUBETERM_BROWSER_ARGS") != null) profile += "-test"; // other arguments cannot share a folder in use
+#endif
+            return CoreWebView2Environment.CreateAsync(null, profile,
             new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows"
 #if DEBUG
                 + " " + Environment.GetEnvironmentVariable("NETCUBETERM_BROWSER_ARGS") // UI tests
@@ -98,7 +104,7 @@ namespace NetcubeTerm.Views
             core.NavigationStarting += (_, a) => { if (!a.Uri.StartsWith(Origin, StringComparison.Ordinal)) a.Cancel = true; };
             core.NewWindowRequested += (_, a) => a.Handled = true;
             core.WebMessageReceived += OnMessage;
-            core.Navigate($"{Origin}index.html?theme={Theme.Current.Terminal}&font={App.Vault.Data.FontSize}&family={Uri.EscapeDataString(App.Vault.Data.FontFamily)}&lines={App.Vault.Data.Scrollback}&find={Uri.EscapeDataString(string.Join("|", Tr("Ara…"), Tr("Düzenli ifade (regex)"), Tr("Büyük/küçük harf ayrımı")))}{(_log ? "&log=1" : "")}");
+            core.Navigate($"{Origin}index.html?theme={Theme.Current.Terminal}&font={App.Vault.Data.FontSize}&family={Uri.EscapeDataString(App.Vault.Data.FontFamily)}&lines={App.Vault.Data.Scrollback}&find={Uri.EscapeDataString(string.Join("|", Tr("Ara…"), Tr("Düzenli ifade (regex)"), Tr("Büyük/küçük harf ayrımı")))}{(_log ? "&log=1" : "")}{(App.Vault.Data.Highlight ? "&hl=1" : "")}");
         }
 
         private void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -184,7 +190,7 @@ namespace NetcubeTerm.Views
 
         private void Post(string m) { if (_ready && !_disposed) _web.CoreWebView2.PostWebMessageAsString(m); }
         private void OnTheme() => Post("t" + Theme.Current.Terminal);
-        public void SetFont() { Post("F" + App.Vault.Data.FontFamily); Post("h" + App.Vault.Data.Scrollback); }
+        public void SetFont() { Post("F" + App.Vault.Data.FontFamily); Post("h" + App.Vault.Data.Scrollback); Post(App.Vault.Data.Highlight ? "H1" : "H0"); }
         public void SetFontSize(int px) => Post("f" + px);
         public void FocusTerminal() { _web.Focus(); Post("g"); }
 

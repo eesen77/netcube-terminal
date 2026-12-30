@@ -56,6 +56,10 @@
         </ListBox>
       </DockPanel>
       <Border x:Name="MultiBar" DockPanel.Dock="Top" Background="{DynamicResource Warn}" Padding="12,5" Visibility="Collapsed"><TextBlock x:Name="MultiText" Foreground="#1C1600" FontWeight="SemiBold"/></Border>
+      <Border x:Name="NoticeBar" DockPanel.Dock="Bottom" Background="{DynamicResource Raised}" Padding="12,6" Visibility="Collapsed"><DockPanel>
+        <Button x:Name="NoticeClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="9" Padding="7" AutomationProperties.Name="{v:Tr 'Bildirimi kapat'}" Click="NoticeCloseClick"/>
+        <Button DockPanel.Dock="Right" Content="{v:Tr 'Göster'}" Margin="10,0,4,0" Click="NoticeShowClick"/>
+        <TextBlock x:Name="NoticeText" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel></Border>
       <Grid x:Name="Host">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="0"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="0"/><RowDefinition Height="0"/></Grid.RowDefinitions>

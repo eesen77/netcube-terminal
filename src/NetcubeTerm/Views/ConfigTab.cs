@@ -22,8 +22,6 @@ namespace NetcubeTerm.Views
     /// <summary>Fetches the configuration of many devices and keeps every version that differs.</summary>
     public sealed class ConfigTab : TabView
     {
-        private const int Parallel = 4, MaxRefusals = 3;
-
         public sealed class Row : INotifyPropertyChanged
         {
             public Session Session = null!;
@@ -36,6 +34,7 @@ namespace NetcubeTerm.Views
             public string Device => Session.Device == DeviceProfile.Custom ? Session.DeviceCommands : DeviceProfile.Find(Session.Device, "")?.Name ?? "–";
             public string Last => Versions.Count == 0 ? "" : Versions[0].Started.ToString("dd.MM.yyyy HH:mm");
             public int Count => Versions.Count;
+            public string Auto => Session.AutoConfig ? "✓" : "";
             public string Status { get => _status; set { _status = value; Refresh(); } }
             public void Refresh() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
         }
@@ -44,7 +43,7 @@ namespace NetcubeTerm.Views
         private readonly ListView _list = new() { SelectionMode = SelectionMode.Extended };
         private readonly TextBox _filter = new() { Tag = Tr("Ad, adres, klasör ya da etikete göre ara…"), MinWidth = 180 };
         private readonly TextBlock _status = new() { Margin = new Thickness(12, 8, 12, 10), TextWrapping = TextWrapping.Wrap };
-        private readonly Button _run, _stopButton, _type;
+        private readonly Button _run, _stopButton, _type, _auto;
         private readonly Action<Session, ConfigStore> _history;
         private List<Row> _rows = new();
         private CancellationTokenSource? _stop;
@@ -57,17 +56,19 @@ namespace NetcubeTerm.Views
             _run = Add(Tr("Seçilenleri yedekle"), Run); _run.Style = (Style)FindResource("Primary");
             _stopButton = Add(Tr("Durdur"), () => _stop?.Cancel()); _stopButton.Visibility = Visibility.Collapsed;
             _type = Add(Tr("Cihaz türü…"), ChooseType);
+            _auto = Add(Tr("Günlük yedek…"), Schedule);
             Add(Tr("Geçmiş ve farklar"), History);
             AutomationProperties.SetName(_filter, Tr("Cihaz ara"));
             DockPanel.SetDock(buttons, Dock.Right); bar.Children.Add(buttons); _filter.Margin = new Thickness(0, 0, 8, 0); bar.Children.Add(_filter);
             _filter.TextChanged += (_, _) => ApplyFilter();
             var view = new GridView();
-            foreach (var (h, p, w) in new[] { (Tr("Ad"), "Name", 140.0), (Tr("Adres"), "Address", 130.0), (Tr("Durum"), "Status", 260.0), (Tr("Cihaz türü"), "Device", 150.0), (Tr("Son değişiklik"), "Last", 120.0), (Tr("Sürüm"), "Count", 55.0), (Tr("Klasör"), "Folder", 150.0) })
+            foreach (var (h, p, w) in new[] { (Tr("Ad"), "Name", 140.0), (Tr("Adres"), "Address", 130.0), (Tr("Durum"), "Status", 260.0), (Tr("Cihaz türü"), "Device", 150.0), (Tr("Son değişiklik"), "Last", 120.0), (Tr("Sürüm"), "Count", 55.0), (Tr("Günlük"), "Auto", 55.0), (Tr("Klasör"), "Folder", 150.0) })
                 view.Columns.Add(new GridViewColumn { Header = h, Width = w, DisplayMemberBinding = new Binding(p) { Mode = BindingMode.OneWay } });
             _list.View = view; AutomationProperties.SetName(_list, Tr("Cihazlar"));
             _list.MouseDoubleClick += (_, e) => { if ((e.OriginalSource as FrameworkElement)?.DataContext is Row) History(); };
             _status.Paint(TextBlock.ForegroundProperty, "Muted");
             _status.Text = Tr("SSH ve Telnet oturumları listelenir. Cihazları seçin (Ctrl+A: hepsi), türlerini belirleyin, yedekleyin. Yalnızca okuma komutları gönderilir; sonuçlar şifreli saklanır.");
+            if (App.Vault.Data.Root.All().Any(s => s.AutoConfig)) _status.Text = ScheduleText();
             var root = new DockPanel(); DockPanel.SetDock(bar, Dock.Top); DockPanel.SetDock(_status, Dock.Bottom);
             root.Children.Add(bar); root.Children.Add(_status); root.Children.Add(_list); Content = root;
         }
@@ -79,14 +80,8 @@ namespace NetcubeTerm.Views
         {
             var all = await Task.Run(_store.List);
             if (_stop != null) return;
-            var data = App.Vault.Data; var old = _rows.ToDictionary(r => r.Session.Id, r => r.Status); var ids = new HashSet<string>(data.Root.All().Select(s => s.Id));
-            _rows = data.Root.All().Where(s => s.Protocol == Protocol.Ssh || s.Protocol == Protocol.Telnet).Select(s =>
-            {
-                var path = data.Root.PathTo(s.Id); path.Reverse();
-                var r = new Row { Session = s, Folder = string.Join(" / ", path.Skip(1).Select(f => f.Name)), Versions = ConfigStore.Of(s, all, ids.Contains) };
-                if (old.TryGetValue(s.Id, out var st)) r.Status = st;
-                return r;
-            }).OrderBy(r => r.Folder, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var old = _rows.ToDictionary(r => r.Session.Id, r => r.Status);
+            _rows = ConfigJob.Rows(all, s => true); foreach (var r in _rows) if (old.TryGetValue(r.Session.Id, out var st)) r.Status = st;
             ApplyFilter();
         }
 
@@ -126,49 +121,116 @@ namespace NetcubeTerm.Views
         {
             if (_stop != null) return;
             var rows = Selected(); if (None(rows)) return;
+            if (ConfigJob.Running) { _status.Text = Tr("Otomatik yedek şu an sürüyor; bitince yeniden deneyin."); return; }
             if (rows.Count > 1 && !Ui.Confirm(TrF($"{rows.Count} cihaza bağlanıp yapılandırmaları alınsın mı?"))) return;
             using var stop = _stop = new CancellationTokenSource();
             _run.IsEnabled = _type.IsEnabled = false; _stopButton.Visibility = Visibility.Visible;
+            try { await new ConfigJob(_store, stop, t => _status.Text = t).RunAsync(rows); }
+            finally { _stop = null; _run.IsEnabled = _type.IsEnabled = true; _stopButton.Visibility = Visibility.Collapsed; }
+        }
+
+        private void Schedule()
+        {
+            var rows = Selected(); var data = App.Vault.Data; var menu = new ContextMenu { PlacementTarget = _auto, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            void Add(string text, Action act) { var m = new MenuItem { Header = text }; m.Click += (_, _) => act(); menu.Items.Add(m); }
+            void Set(bool on)
+            {
+                if (None(rows)) return;
+                foreach (var r in rows) { r.Session.AutoConfig = on && r.Session.Device.Length > 0; r.Refresh(); }
+                App.SaveVault(); int without = on ? rows.Count(r => r.Session.Device.Length == 0) : 0;
+                _status.Text = without > 0 ? TrF($"{without} cihazın türü seçilmemiş; onlar eklenmedi.") : ScheduleText();
+            }
+            Add(Tr("Seçilenleri her gün yedekle"), () => Set(true)); Add(Tr("Seçilenleri günlük yedekten çıkar"), () => Set(false));
+            Add(TrF($"Saat: {data.ConfigHour:00}:00…"), () =>
+            {
+                var t = Ui.Prompt(Tr("Günlük yedek saati"), Tr("Saat (0-23). Program o saatte kapalıysa, o gün ilk açıldığında alınır."), data.ConfigHour.ToString());
+                if (t != null && int.TryParse(t.Trim(), out var h) && h >= 0 && h < 24) { data.ConfigHour = h; App.SaveVault(); _status.Text = ScheduleText(); }
+            });
+            menu.IsOpen = true;
+        }
+
+        private static string ScheduleText()
+        {
+            var data = App.Vault.Data; int n = data.Root.All().Count(s => s.AutoConfig);
+            return (n == 0 ? Tr("Günlük yedekte cihaz yok.") : TrF($"{n} cihaz, program açıkken her gün {data.ConfigHour:00}:00 sonrasında yedeklenir.")) + (data.LastConfigResult.Length > 0 ? "\n" + Tr("Son günlük yedek: ") + data.LastConfigResult : "");
+        }
+
+        /// <summary>The daily job changed what is stored.</summary>
+        public void Reload() { if (_stop == null) { Load(); _status.Text = ScheduleText(); } }
+
+        public override void Dispose() => _stop?.Cancel();
+    }
+
+    /// <summary>Fetches the configurations of a set of devices, a few at a time. One job at a time; UI thread only.</summary>
+    public sealed class ConfigJob
+    {
+        private const int Parallel = 4, MaxRefusals = 3;
+        private readonly ConfigStore _store; private readonly CancellationTokenSource _stop; private readonly Action<string> _progress;
+        public static bool Running { get; private set; }
+        public List<ConfigTab.Row> Changed { get; } = new();
+        public List<ConfigTab.Row> Failed { get; } = new();
+        public int Same { get; private set; }
+
+        public ConfigJob(ConfigStore store, CancellationTokenSource stop, Action<string> progress) { _store = store; _stop = stop; _progress = progress; }
+
+        /// <summary>SSH and Telnet sessions with their stored versions, ordered by folder and name.</summary>
+        public static List<ConfigTab.Row> Rows(List<LogInfo> all, Func<Session, bool> which)
+        {
+            var data = App.Vault.Data; var ids = new HashSet<string>(data.Root.All().Select(s => s.Id));
+            return data.Root.All().Where(s => (s.Protocol == Protocol.Ssh || s.Protocol == Protocol.Telnet) && which(s)).Select(s =>
+            {
+                var path = data.Root.PathTo(s.Id); path.Reverse();
+                return new ConfigTab.Row { Session = s, Folder = string.Join(" / ", path.Skip(1).Select(f => f.Name)), Versions = ConfigStore.Of(s, all, ids.Contains) };
+            }).OrderBy(r => r.Folder, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        /// <summary>Whether the daily backup is due: its hour has passed and it has not run since.</summary>
+        public static bool Due(DateTime now, DateTime last, int hour) => now >= now.Date.AddHours(hour) && last < now.Date.AddHours(hour);
+
+        public async Task RunAsync(List<ConfigTab.Row> rows)
+        {
+            if (Running) return;
+            Running = true;
             foreach (var r in rows) r.Status = Tr("Sırada");
-            int done = 0, changed = 0, same = 0, failed = 0; var refusals = new Dictionary<string, int>(); string? guard = null;
+            int done = 0; var refusals = new Dictionary<string, int>(); string? guard = null;
             try
             {
-                var queue = new Queue<Row>(rows);
+                var queue = new Queue<ConfigTab.Row>(rows);
                 await Task.WhenAll(Enumerable.Range(0, Parallel).Select(async _ =>
                 {
-                    while (queue.Count > 0 && !stop.IsCancellationRequested)
+                    while (queue.Count > 0 && !_stop.IsCancellationRequested)
                     {
                         var r = queue.Dequeue(); string user = "";
                         try
                         {
                             var s = Route.Stored(r.Session); user = s.Username;
                             r.Status = Tr("Bağlanılıyor…");
-                            var text = await Fetch(r, s, stop.Token);
+                            var text = await Fetch(r, s, _stop.Token);
                             bool first = r.Versions.Count == 0;
                             bool added = await Task.Run(() => _store.Add(r.Session, text, r.Versions.FirstOrDefault()));
-                            if (added) { changed++; r.Versions = ConfigStore.Of(r.Session, await Task.Run(_store.List), id => App.Vault.Data.FindById(id) != null); } else same++;
+                            if (added) { Changed.Add(r); r.Versions = ConfigStore.Of(r.Session, await Task.Run(_store.List), id => App.Vault.Data.FindById(id) != null); } else Same++;
                             r.Status = first ? Tr("İlk yedek alındı") : added ? Tr("DEĞİŞMİŞ: yeni sürüm saklandı") : Tr("Değişiklik yok");
                             refusals[user] = 0;
                         }
                         catch (OperationCanceledException) { r.Status = Tr("Durduruldu"); }
                         catch (Exception e)
                         {
-                            failed++; r.Status = Tr("Hata: ") + SshSupport.Describe(e);
+                            Failed.Add(r); r.Status = Tr("Hata: ") + SshSupport.Describe(e);
                             // The same wrong password on many devices can lock a central account.
-                            if (Refused(e)) { refusals.TryGetValue(user, out var n); if ((refusals[user] = n + 1) >= MaxRefusals) { guard = user; stop.Cancel(); } }
+                            if (Refused(e)) { refusals.TryGetValue(user, out var n); if ((refusals[user] = n + 1) >= MaxRefusals) { guard = user; _stop.Cancel(); } }
                         }
-                        done++; _status.Text = TrF($"{done} / {rows.Count}  ·  yeni ya da değişmiş {changed}, aynı {same}, hatalı {failed}");
+                        done++; _progress(TrF($"{done} / {rows.Count}  ·  yeni ya da değişmiş {Changed.Count}, aynı {Same}, hatalı {Failed.Count}"));
                     }
                     while (queue.Count > 0) queue.Dequeue().Status = Tr("Durduruldu");
                 }));
-                if (guard != null) _status.Text += "  ·  " + TrF($"\"{guard}\" girişi art arda {MaxRefusals} kez reddedildi; hesap kilitlenmesin diye durduruldu.");
+                if (guard != null) _progress(TrF($"{done} / {rows.Count}  ·  yeni ya da değişmiş {Changed.Count}, aynı {Same}, hatalı {Failed.Count}") + "  ·  " + TrF($"\"{guard}\" girişi art arda {MaxRefusals} kez reddedildi; hesap kilitlenmesin diye durduruldu."));
             }
-            finally { _stop = null; _run.IsEnabled = _type.IsEnabled = true; _stopButton.Visibility = Visibility.Collapsed; }
+            finally { Running = false; }
         }
 
         private static bool Refused(Exception? e) { for (; e != null; e = e.InnerException) if (e is DeviceLoginException || e is Renci.SshNet.Common.SshAuthenticationException) return true; return false; }
 
-        private static async Task<string> Fetch(Row r, Session s, CancellationToken stop)
+        private static async Task<string> Fetch(ConfigTab.Row r, Session s, CancellationToken stop)
         {
             var profile = DeviceProfile.Find(s.Device, s.DeviceCommands) ?? throw new InvalidOperationException(Tr("Cihaz türü seçilmemiş."));
             using var route = new Route { Unattended = true };
@@ -189,8 +251,6 @@ namespace NetcubeTerm.Views
             catch (Exception) when (route.Error != null) { throw new IOException(route.Error); }
             finally { _ = Task.Run(c.Dispose); }
         }
-
-        public override void Dispose() => _stop?.Cancel();
     }
 
     /// <summary>Versions of one device: shows one, or the differences between two.</summary>

@@ -12,6 +12,7 @@ namespace NetcubeTerm.Connections
 
         public event Action<byte[]>? Data;
         public event Action<string>? Closed;
+        public bool Lost => false;
 
         public SerialConnection(Session s)
         {

@@ -590,3 +590,32 @@ Kullanıcı adı ya da parola kayıtlı değil (oturumda veya klasörde).⇒The 
 Klasörden: ⇒From folder: 
 boşsa klasörden⇒empty: from folder
 Yapılandırma yedeği alırken switch yetkili moda geçmek isterse kullanılır⇒Used when a switch needs privileged mode for a configuration backup
+Boş başla⇒Start empty
+Son sekmeleri göster, bağlanma⇒Show the last tabs, do not connect
+Son sekmeleri aç ve bağlan⇒Open the last tabs and connect
+Kopan bağlantıyı kendiliğinden yeniden kur⇒Reconnect lost connections automatically
+Çıktıda durumları ve adresleri renklendir⇒Colour states and addresses in the output
+Açılışta⇒At start
+Günlük yedek…⇒Daily backup…
+Günlük⇒Daily
+Otomatik yedek şu an sürüyor; bitince yeniden deneyin.⇒The automatic backup is running; try again when it has finished.
+{0} cihazın türü seçilmemiş; onlar eklenmedi.⇒{0} devices have no type selected; they were not added.
+Seçilenleri her gün yedekle⇒Back up selected every day
+Seçilenleri günlük yedekten çıkar⇒Remove selected from the daily backup
+Saat: {0:00}:00…⇒Time: {0:00}:00…
+Günlük yedek saati⇒Time of the daily backup
+Saat (0-23). Program o saatte kapalıysa, o gün ilk açıldığında alınır.⇒Hour (0-23). If the application is closed then, the backup is made when it is first opened that day.
+Günlük yedekte cihaz yok.⇒No devices in the daily backup.
+{0} cihaz, program açıkken her gün {1:00}:00 sonrasında yedeklenir.⇒{0} devices are backed up every day after {1:00}:00 while the application is open.
+Son günlük yedek: ⇒Last daily backup: 
+Değişen: ⇒Changed: 
+Alınamayan: ⇒Failed: 
+Günlük yapılandırma yedeği: ⇒Daily configuration backup: 
+Bildirimi kapat⇒Close notification
+Göster⇒Show
+Bekleyenlerin hepsine bağlan⇒Connect all waiting tabs
+Son çalışmadan kalan sekme; henüz bağlanmadı.⇒Tab from the last run; not connected yet.
+Gönder⇒Send
+Gönderirken sorulacak yerleri süslü parantezle yazın: interface {port} ya da varsayılan değerle {vlan=10}⇒Write the parts to be asked for when sending in braces: interface {port}, or with a default value {vlan=10}
+  {0} sn sonra yeniden denenecek. Hemen: Enter, vazgeç: Esc.⇒  Trying again in {0} s. Now: Enter, give up: Esc.
+Yeniden bağlanmaktan vazgeçildi. Bağlanmak için Enter'a basın.⇒Reconnecting cancelled. Press Enter to connect.

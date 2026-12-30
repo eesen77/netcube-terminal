@@ -40,7 +40,9 @@ namespace NetcubeTerm.Views
         private readonly Dictionary<string, Ellipse> _dots = new();
         private readonly TabEntry?[] _panes = new TabEntry?[4];
         private int _layout = 1, _pane;
-        private bool _multi, _checking;
+        private bool _multi, _checking, _restoring, _replacing;
+        private readonly DispatcherTimer _daily = new() { Interval = TimeSpan.FromMinutes(1) };
+        private System.Threading.CancellationTokenSource _dailyStop = new();
         private Point _dragStart;
         private object? _dragNode;
 
@@ -59,6 +61,7 @@ namespace NetcubeTerm.Views
             PreviewKeyDown += OnShortcut;
             SourceInitialized += (_, _) => { System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle)!.AddHook(KeepLayered); ApplyOpacity(App.Vault.Data.Opacity); };
             Closing += OnClosing;
+            Loaded += (_, _) => { RestoreTabs(); _daily.Tick += (_, _) => DailyConfigs(); _daily.Start(); };
             Loaded += (_, _) => { if (App.Vault.Data.CheckUpdates && DateTime.UtcNow.Ticks - App.Vault.Data.LastUpdateCheck > TimeSpan.FromHours(20).Ticks) CheckUpdate(false); };
             RebuildTree();
             _monitor.Tick += (_, _) => CheckHosts();
@@ -262,10 +265,10 @@ namespace NetcubeTerm.Views
 
         // ---- Tabs ----
 
-        private void Open(Session s) => AddTab(s.Protocol switch
+        private void Open(Session s, int at = -1) => AddTab(s.Protocol switch
         {
             Protocol.Rdp => new RdpTab(s), Protocol.Vnc => new VncTab(s), Protocol.Scp => new ScpTab(s), Protocol.Sftp => new SftpTab(s), Protocol.Browser => new BrowserTab(s), _ => (TabView)new TerminalTab(s, ZoomBy)
-        });
+        }, at);
 
         /// <summary>Opens a scanned host, preferring a saved session for it because that one has the credentials.</summary>
         private void OpenFound(Session found)
@@ -274,7 +277,54 @@ namespace NetcubeTerm.Views
                 && string.Equals(s.Host.TrimEnd('/'), found.Host.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)) ?? found);
         }
 
-        private void AddTab(TabView view)
+        // ---- Tabs of the last run ----
+
+        private void RememberTabs()
+        {
+            if (_restoring) return;
+            static string Kind(TabView v) => v is SavedTab w ? w.Kind : v.Session!.Protocol != Protocol.Ssh ? "" : v is SftpTab ? "sftp" : v is ScpTab ? "scp" : "";
+            App.Vault.Data.OpenTabs = _tabs.Where(t => t.View.Session != null && App.Vault.Data.FindById(t.View.Session.Id) != null && !(t.View is EditorTab)).Select(t => Kind(t.View) + ":" + t.View.Session!.Id).ToList();
+        }
+
+        private void OpenAs(Session s, string kind, int at = -1) { if (kind == "sftp") AddTab(new SftpTab(s), at); else if (kind == "scp") AddTab(new ScpTab(s), at); else Open(s, at); }
+
+        private void RestoreTabs()
+        {
+            var data = App.Vault.Data; if (data.RestoreTabs == 0) return;
+            _restoring = true;
+            try
+            {
+                foreach (var id in data.OpenTabs.ToList())
+                {
+                    int i = id.IndexOf(':'); if (i < 0 || data.FindById(id.Substring(i + 1)) is not { } s) continue;
+                    if (data.RestoreTabs == 2) OpenAs(s, id.Substring(0, i)); else AddTab(new SavedTab(s, id.Substring(0, i), Connect, ConnectAll));
+                }
+                if (_tabs.Count == 0) return;
+                if (data.Panes > 1) SetLayout(data.Panes);
+                Strip.SelectedItem = _tabs[0];
+            }
+            finally { _restoring = false; }
+            RememberTabs();
+        }
+
+        /// <summary>Replaces a waiting tab with a connected one in the same place.</summary>
+        private void Connect(SavedTab view)
+        {
+            var old = _tabs.FirstOrDefault(t => t.View == view); if (old == null) return;
+            int at = _tabs.IndexOf(old), pane = Array.IndexOf(_panes, old);
+            // The session may have been edited or deleted since.
+            var s = App.Vault.Data.FindById(view.Session!.Id);
+            if (s == null) { CloseTab(old); return; }
+            bool selected = Strip.SelectedItem == old; var before = Strip.SelectedItem; var active = _pane;
+            if (pane >= 0) _pane = pane;
+            _replacing = true; try { OpenAs(s, view.Kind, at); } finally { _replacing = false; }
+            CloseTab(old);
+            if (!selected && before != null) { _pane = active; Strip.SelectedItem = before; }
+        }
+
+        private void ConnectAll() { foreach (var t in _tabs.Select(t => t.View).OfType<SavedTab>().ToList()) Connect(t); }
+
+        private void AddTab(TabView view, int at = -1)
         {
             var entry = new TabEntry(view) { MultiMode = _multi, MultiChanged = ApplyMulti };
             Host.Children.Add(entry.Frame);
@@ -283,10 +333,11 @@ namespace NetcubeTerm.Views
             // Clicking into a pane makes it the active one.
             view.IsKeyboardFocusWithinChanged += (_, e) => { if ((bool)e.NewValue && Array.IndexOf(_panes, entry) >= 0) Strip.SelectedItem = entry; };
             if (view is TerminalTab term) term.Typed += OnTyped;
-            _tabs.Add(entry);
+            if (at < 0) _tabs.Add(entry); else _tabs.Insert(at, entry);
+            RememberTabs();
             // Prefer an empty pane over replacing what is on screen.
             int free = Array.IndexOf(_panes, null, 0, _layout);
-            if (free >= 0) _pane = free;
+            if (free >= 0 && !_replacing) _pane = free;
             Strip.SelectedItem = entry;
             Strip.ScrollIntoView(entry);
         }
@@ -316,7 +367,7 @@ namespace NetcubeTerm.Views
         private void SetLayout(int panes)
         {
             var current = _panes[_pane];
-            _layout = panes;
+            _layout = App.Vault.Data.Panes = panes;
             if (_pane >= panes) { _pane = 0; if (current != null) _panes[0] = current; }
             for (int i = panes; i < _panes.Length; i++) _panes[i] = null;
             foreach (var t in _tabs)
@@ -535,7 +586,8 @@ namespace NetcubeTerm.Views
             async void Type(List<TerminalTab> to)
             {
                 if (to.Count == 0) return;
-                var lines = TerminalSender.Lines(s.Text, s.Run);
+                if (FieldPrompt.Fill(s) is not { } text) return;
+                var lines = TerminalSender.Lines(text, s.Run);
                 int sent = await TerminalSender.SendAsync(lines, to, _ => { }, default);
                 if (sent < lines.Count) Ui.Error(TrF($"Bağlantı koptu; {sent} / {lines.Count} satır gönderildi."));
             }
@@ -574,6 +626,35 @@ namespace NetcubeTerm.Views
             finally { _checking = false; }
         }
 
+        // ---- Daily configuration backup ----
+
+        private void ShowConfigs()
+        {
+            if (_tabs.FirstOrDefault(t => t.View is ConfigTab) is { } open) Strip.SelectedItem = open; else AddTab(new ConfigTab((s, store) => AddTab(new ConfigHistoryTab(s, store))));
+        }
+
+        private void NoticeCloseClick(object sender, RoutedEventArgs e) => NoticeBar.Visibility = Visibility.Collapsed;
+        private void NoticeShowClick(object sender, RoutedEventArgs e) { NoticeBar.Visibility = Visibility.Collapsed; ShowConfigs(); }
+
+        private async void DailyConfigs()
+        {
+            var data = App.Vault.Data;
+            if (ConfigJob.Running || !ConfigJob.Due(DateTime.Now, new DateTime(data.LastConfigRun), data.ConfigHour) || !data.Root.All().Any(s => s.AutoConfig)) return;
+            data.LastConfigRun = DateTime.Now.Ticks; App.SaveVault(); // first: a crash must not repeat it all day
+            var store = new ConfigStore(App.Vault, App.ConfigDir); string last = "";
+            var rows = ConfigJob.Rows(await System.Threading.Tasks.Task.Run(store.List), s => s.AutoConfig);
+            var stop = _dailyStop = new System.Threading.CancellationTokenSource(); // a job also cancels it by itself
+            var job = new ConfigJob(store, stop, t => last = t);
+            await job.RunAsync(rows);
+            if (!IsLoaded) return;
+            static string Names(List<ConfigTab.Row> r) => string.Join(", ", r.Take(5).Select(x => x.Name)) + (r.Count > 5 ? " …" : "");
+            var text = last + (job.Changed.Count > 0 ? "  ·  " + Tr("Değişen: ") + Names(job.Changed) : "") + (job.Failed.Count > 0 ? "  ·  " + Tr("Alınamayan: ") + Names(job.Failed) : "");
+            data.LastConfigResult = $"{DateTime.Now:dd.MM.yyyy HH:mm}  ·  {text}"; App.SaveVault();
+            // Nothing new and nothing wrong is not worth interrupting for.
+            if (job.Changed.Count + job.Failed.Count > 0) { NoticeText.Text = Tr("Günlük yapılandırma yedeği: ") + text; NoticeBar.Visibility = Visibility.Visible; }
+            foreach (var t in _tabs) if (t.View is ConfigTab c) c.Reload();
+        }
+
         // ---- Tools ----
 
         private void EditorClick(object sender, RoutedEventArgs e) => NewEditor();
@@ -584,7 +665,7 @@ namespace NetcubeTerm.Views
             var menu = new ContextMenu { PlacementTarget = ToolsButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
             void Add(string text, Func<TabView> tab) { var m = new MenuItem { Header = text }; m.Click += (_, _) => AddTab(tab()); menu.Items.Add(m); }
             var configs = new MenuItem { Header = Tr("Yapılandırma yedeği") };
-            configs.Click += (_, _) => { if (_tabs.FirstOrDefault(t => t.View is ConfigTab) is { } open) Strip.SelectedItem = open; else AddTab(new ConfigTab((s, store) => AddTab(new ConfigHistoryTab(s, store)))); };
+            configs.Click += (_, _) => ShowConfigs();
             menu.Items.Add(configs);
             Add(Tr("Açık portları listele"), () => new OpenPortsTab());
             Add(Tr("Ağ tarayıcı"), () => new NetworkScanTab(h => AddTab(new PortScanTab(h)), NewSession, OpenFound));
@@ -603,7 +684,7 @@ namespace NetcubeTerm.Views
             bool selected = Strip.SelectedItem == t;
             int pane = Array.IndexOf(_panes, t);
             if (pane >= 0) _panes[pane] = null;
-            _tabs.Remove(t);
+            _tabs.Remove(t); RememberTabs();
             Host.Children.Remove(t.Frame);
             t.View.Dispose();
             if (selected)
@@ -710,6 +791,7 @@ namespace NetcubeTerm.Views
             int n = _tabs.Count(t => t.View.State == TabState.Connected);
             if (_tabs.FirstOrDefault(t => t.View is EditorTab && t.View.CloseWarning != null) is { } dirty && !Ui.Confirm(dirty.View.CloseWarning!, true)) { e.Cancel = true; return; }
             if (n > 0 && !Ui.Confirm(TrF($"{n} açık bağlantı var. Hepsi kapatılıp çıkılsın mı?"))) { e.Cancel = true; return; }
+            _daily.Stop(); _dailyStop.Cancel();
             foreach (var t in _tabs.ToList()) t.View.Dispose();
             _fontSave.Stop(); _monitor.Stop();
             App.SaveVault(); // folder state and font size

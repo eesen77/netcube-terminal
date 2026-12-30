@@ -79,7 +79,7 @@ internal sealed class FakeSwitch : ITerminalConnection
     public bool Login, Enabled, HonourPaging = true; public string Password = "sw123", EnablePw = "en123", Host = "SW1", Config = "", More = " --More-- ", Erase = "\b\b\b\b\b\b\b\b\b\b          \b\b\b\b\b\b\b\b\b\b";
     public List<string> Got = new();
     private string _line = ""; private int _state; private bool _paging = true; private string[] _rest = new string[0];
-    public event Action<byte[]>? Data; public event Action<string>? Closed;
+    public event Action<byte[]>? Data; public event Action<string>? Closed; public bool Lost => false;
     private void W(string s) => Data?.Invoke(Encoding.UTF8.GetBytes(s));
     private string P => Host + (Enabled ? "#" : ">");
     // Answers come from another thread, in order, as from a network.

@@ -65,7 +65,7 @@ namespace NetcubeTerm.Views
             var top = new StackPanel();
             top.Children.Add(new TextBlock { Text = Tr("Ad"), Margin = new Thickness(0, 0, 0, 5) }); top.Children.Add(_name);
             top.Children.Add(new TextBlock { Text = Tr("Komut ya da satırlar"), Margin = new Thickness(0, 10, 0, 5) });
-            var bottom = new StackPanel(); bottom.Children.Add(_run); bottom.Children.Add(buttons);
+            var bottom = new StackPanel(); bottom.Children.Add(new TextBlock { Text = Tr("Gönderirken sorulacak yerleri süslü parantezle yazın: interface {port} ya da varsayılan değerle {vlan=10}"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) }.Paint(TextBlock.ForegroundProperty, "Muted")); bottom.Children.Add(_run); bottom.Children.Add(buttons);
             var form = new DockPanel(); DockPanel.SetDock(top, Dock.Top); DockPanel.SetDock(bottom, Dock.Bottom);
             form.Children.Add(top); form.Children.Add(bottom); form.Children.Add(_text);
             var root = new DockPanel { Margin = new Thickness(14) }; DockPanel.SetDock(_list, Dock.Left);

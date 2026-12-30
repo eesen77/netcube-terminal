@@ -18,6 +18,7 @@ namespace NetcubeTerm.Connections
 
         public event Action<byte[]>? Data;
         public event Action<string>? Closed;
+        public bool Lost { get; private set; }
 
         public RawConnection(string host, int port)
         {
@@ -48,7 +49,7 @@ namespace NetcubeTerm.Connections
                     Data?.Invoke(ms.ToArray());
                 }
             }
-            catch (Exception e) { reason = e.Message; }
+            catch (Exception e) { reason = e.Message; Lost = true; }
             if (!_disposed) Closed?.Invoke(reason);
         }
 

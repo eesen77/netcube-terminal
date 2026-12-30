@@ -87,6 +87,8 @@ namespace NetcubeTerm.Core
         /// <summary>Id of a DeviceProfile, for configuration backups.</summary>
         [DataMember] public string Device { get; set; } = "";
         [DataMember] public string DeviceCommands { get; set; } = "";
+        /// <summary>Part of the daily configuration backup.</summary>
+        [DataMember] public bool AutoConfig { get; set; }
 
         /// <summary>Protocols that log in with a user name and password.</summary>
         public bool HasLogin => Protocol == Protocol.Ssh || Protocol == Protocol.Sftp || Protocol == Protocol.Scp || Protocol == Protocol.Telnet || Protocol == Protocol.Rdp;
@@ -185,7 +187,7 @@ namespace NetcubeTerm.Core
     {
         public VaultData() => Init();
         [OnDeserializing] private void OnDeserializing(StreamingContext _) => Init();
-        private void Init() { Root = new Folder(); KnownHosts = new Dictionary<string, string>(); FontSize = 14; ServerRoot = ""; FtpUser = "netcube"; FtpPassword = ""; Snippets = new List<Snippet>(); FontFamily = "Cascadia Mono"; Scrollback = 20000; Opacity = 100; LockMinutes = 15; LockWithWindows = true; }
+        private void Init() { Root = new Folder(); KnownHosts = new Dictionary<string, string>(); FontSize = 14; ServerRoot = ""; FtpUser = "netcube"; FtpPassword = ""; Snippets = new List<Snippet>(); FontFamily = "Cascadia Mono"; Scrollback = 20000; Opacity = 100; LockMinutes = 15; LockWithWindows = true; Highlight = AutoReconnect = true; RestoreTabs = 1; OpenTabs = new List<string>(); Panes = 1; ConfigHour = 9; LastConfigResult = ""; }
 
         [DataMember] public Folder Root { get; set; } = null!;
         /// <summary>"host:port" → SHA-256 host key fingerprint.</summary>
@@ -204,6 +206,18 @@ namespace NetcubeTerm.Core
         /// <summary>Idle minutes before the application locks; 0 is never.</summary>
         [DataMember] public int LockMinutes { get; set; }
         [DataMember] public bool LockWithWindows { get; set; }
+        /// <summary>Colours words such as "down" and addresses in terminals.</summary>
+        [DataMember] public bool Highlight { get; set; }
+        [DataMember] public bool AutoReconnect { get; set; }
+        /// <summary>0: start empty, 1: show the last tabs without connecting, 2: connect them too.</summary>
+        [DataMember] public int RestoreTabs { get; set; }
+        /// <summary>"kind:session id" of each open tab, in order.</summary>
+        [DataMember] public List<string> OpenTabs { get; set; } = null!;
+        [DataMember] public int Panes { get; set; }
+        /// <summary>Hour of the day after which the daily configuration backup runs.</summary>
+        [DataMember] public int ConfigHour { get; set; }
+        [DataMember] public long LastConfigRun { get; set; }
+        [DataMember] public string LastConfigResult { get; set; } = "";
         [DataMember] public bool CheckUpdates { get; set; }
         [DataMember] public long LastUpdateCheck { get; set; }
         [DataMember] public string ServerRoot { get; set; } = "";
