@@ -16,6 +16,7 @@
 
   function ifName(vendor, port) {
     const p = String(port);
+    if (/^[A-Za-z]{2}/.test(p)) return p; // katalogdaki tam arayüz adı
     if (vendor === 'cisco') return /^\d+$/.test(p) ? `GigabitEthernet1/0/${p}` : `GigabitEthernet${p}`;
     if (vendor === 'aruba') return /^\d+$/.test(p) ? `1/1/${p}` : p;
     if (vendor === 'huawei') return /^\d+$/.test(p) ? `GigabitEthernet0/0/${p}` : `GigabitEthernet${p}`;
@@ -159,9 +160,10 @@
 
   function genStatic(vendor, id, c) {
     const P = c.ctx.P;
+    const sdm = vendor === 'cisco' && (c.ctx.devs[id] || {}).os === 'IOS' ? '! Klasik IOS: önce "show sdm prefer" ile routing destekli şablonu ve "ip routing" durumunu doğrulayın; şablon değişikliği yeniden başlatma ister\n' : '';
     const t = P.target, nh = P.nextHop;
     const mask = P.targetMask;
-    if (vendor === 'cisco') return { delta: wrap(vendor, `ip route ${t} ${mask} ${nh}`), verify: `show ip route ${nh}\nshow ip route ${t}\nshow ip cef ${t}`, rollback: wrap(vendor, `no ip route ${t} ${mask} ${nh}`) };
+    if (vendor === 'cisco') return { delta: wrap(vendor, `${sdm}ip route ${t} ${mask} ${nh}`), verify: `show ip route ${nh}\nshow ip route ${t}\nshow ip cef ${t}`, rollback: wrap(vendor, `no ip route ${t} ${mask} ${nh}`) };
     if (vendor === 'aruba') return { delta: wrap(vendor, `ip route ${t}/${P.targetLen} ${nh}`), verify: `show ip route ${nh}\nshow ip route ${t}/${P.targetLen}`, rollback: wrap(vendor, `no ip route ${t}/${P.targetLen} ${nh}`) };
     return { delta: wrap(vendor, `ip route-static ${t} ${mask} ${nh}`), verify: `display ip routing-table ${nh}\ndisplay ip routing-table ${t}`, rollback: wrap(vendor, `undo ip route-static ${t} ${mask} ${nh}`) };
   }
@@ -224,13 +226,13 @@
 
   function fabricConfig(vendor, protocol, id, ctx) {
     const gen = GEN[protocol];
-    if (!gen || !PRE[vendor]) return null;
+    if (!gen || !(PRE[vendor] || vendor === 'procurve')) return null;
     const P = ctx.P;
     const c = {
       ctx, ip: P.ip[id], net: P.net[id], asn: ctx.asn[id], pid: P.pid[id],
       vid: P.vid, vname: P.vname, vni: P.vni
     };
-    return gen(vendor, id, c);
+    return vendor === 'procurve' ? window.NETCUBE_PROCURVE.fabric(protocol, id, c) : gen(vendor, id, c);
   }
 
   window.NETCUBE_FABRIC = { buildTopology, fabricConfig, nextPorts, ifName, evpnPeers, isSpine };

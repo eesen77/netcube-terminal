@@ -1,4 +1,4 @@
-// Config denetimi: yüklenen running-config'i Cisco IOS-XE, Aruba AOS-CX ve Huawei VRP için
+// Config denetimi: yüklenen running-config'i Cisco IOS/IOS-XE, Aruba AOS-CX, ArubaOS-Switch (ProCurve) ve Huawei VRP için
 // kural tabanlı tarar; bulgu, puan ve düzeltme komutları üretir. Cihaza bağlanmaz.
 // Kurallar genel iyi uygulamalara dayanır; kurumunuzun standardına ve platform
 // dokümanına göre doğrulanmalıdır.
@@ -24,11 +24,11 @@
     const blocks = []; let cur = null;
     raw.forEach(r => {
       if (!r.trim()) return;
-      if (/^\s*[!#]/.test(r)) { if (!/^\s/.test(r)) cur = null; return; }
+      if (/^\s*[!#;]/.test(r)) { if (!/^\s/.test(r)) cur = null; return; }
       if (/^\S/.test(r)) { cur = { head: r.trim(), body: [] }; blocks.push(cur); }
       else if (cur) cur.body.push(r.trim());
     });
-    const lines = raw.map(l => l.trim()).filter(l => l && !/^[!#]/.test(l));
+    const lines = raw.map(l => l.trim()).filter(l => l && !/^[!#;]/.test(l));
     const v = info.vendor;
     const physRe = v === 'cisco' ? /^interface\s+(?:Fast|Gigabit|TenGigabit|TwentyFiveGig|FortyGigabit|HundredGig)\S*/i
       : v === 'aruba' ? /^interface\s+\d+\/\d+\/\d+/i
@@ -37,15 +37,17 @@
     const bhas = (b, re) => b.body.some(l => re.test(l));
     const accessRe = v === 'cisco' ? /^switchport mode access$/i : v === 'aruba' ? /^vlan access \d+/i : /^port link-type access$/i;
     const trunkRe = v === 'cisco' ? /^switchport mode trunk$/i : v === 'aruba' ? /^vlan trunk (?:allowed|native)/i : /^port link-type trunk$/i;
+    const pc = v === 'procurve' ? window.NETCUBE_PROCURVE.portMap(blocks) : null;
+    const classic = v === 'cisco' && (info.os === 'IOS' || /^version 1[25]\./m.test(text));
     return {
-      vendor: v, role: info.role, access: info.role === 'leaf', p: params, text, lines, blocks, ifaces,
+      vendor: v, classic, role: info.role, access: info.role === 'leaf', p: params, text, lines, blocks, ifaces,
       parsed: window.parseConfig ? window.parseConfig(text) : {},
       any: re => lines.some(l => re.test(l)),
       count: re => lines.filter(l => re.test(l)).length,
       blocksHead: re => blocks.filter(b => re.test(b.head)),
       bhas,
-      accessPorts: ifaces.filter(b => bhas(b, accessRe)),
-      trunkPorts: ifaces.filter(b => bhas(b, trunkRe))
+      accessPorts: pc ? pc.access : ifaces.filter(b => bhas(b, accessRe)),
+      trunkPorts: pc ? pc.trunk : ifaces.filter(b => bhas(b, trunkRe))
     };
   }
 
@@ -114,7 +116,7 @@
       huawei: c => c.any(/password (?:cipher|simple)\b/i) ? bad('tersinir (cipher/simple) parola bulundu') : ok()
     },
     fix: {
-      cisco: () => ['enable secret <ENABLE_SECRET>', 'no enable password', 'username <ADMIN> privilege 15 algorithm-type scrypt secret <PASSWORD>'],
+      cisco: c => ['enable secret <ENABLE_SECRET>', 'no enable password', `username <ADMIN> privilege 15 ${c.classic ? '' : 'algorithm-type scrypt '}secret <PASSWORD>`],
       aruba: () => ['user <ADMIN> group administrators password ciphertext <HASH>'],
       huawei: () => ['aaa', ' local-user <ADMIN> password irreversible-cipher <PASSWORD>', ' local-user <ADMIN> privilege level 15', ' local-user <ADMIN> service-type ssh']
     }
@@ -157,7 +159,7 @@
   rule('H12', 'hardening', 'low', 'NTP kimlik doğrulaması yok', 'Sahte zaman kaynağı saldırılarını önler.', {
     test: { cisco: c => c.any(/^ntp authenticate$/i), aruba: c => c.any(/^ntp authentication\s+enable/i), huawei: c => c.any(/^ntp-service authentication enable$/i) },
     fix: {
-      cisco: () => ['ntp authenticate', 'ntp authentication-key 1 sha1 <NTP_KEY>', 'ntp trusted-key 1'],
+      cisco: c => ['ntp authenticate', `ntp authentication-key 1 ${c.classic ? 'md5' : 'sha1'} <NTP_KEY>`, 'ntp trusted-key 1'],
       aruba: () => ['ntp authentication enable', 'ntp authentication-key 1 md5 <NTP_KEY>'],
       huawei: () => ['ntp-service authentication enable', 'ntp-service authentication-keyid 1 authentication-mode hmac-sha256 cipher <NTP_KEY>']
     }
@@ -498,6 +500,8 @@
     fix: { cisco: () => ['ip access-list extended <CRYPTO_ACL>', ' no permit ip any any', ' permit ip <LOCAL_LAN> <WILDCARD> <REMOTE_LAN> <WILDCARD>'] }
   });
 
+  window.NETCUBE_PROCURVE.rules(RULES, { ok, bad });
+
   // Başarılı/uygulanamaz satırlarında kullanılan olumlu başlıklar
   const OK_TITLE = {
     H01: 'SSH ile yönetim etkin', H02: 'Telnet kapalı, yalnızca SSH', H03: 'HTTP yönetim arayüzü kapalı', H04: 'Merkezi AAA yapılandırılmış',
@@ -546,14 +550,14 @@
   }
 
   // ---------- çıktılar ----------
-  const WRAP = { cisco: ['configure terminal', 'end'], aruba: ['configure terminal', ''], huawei: ['system-view', 'return'] };
-  const COMMENT = { cisco: '!', aruba: '!', huawei: '#' };
+  const WRAP = { cisco: ['configure terminal', 'end'], aruba: ['configure terminal', ''], huawei: ['system-view', 'return'], procurve: ['configure terminal', ''] };
+  const COMMENT = { cisco: '!', aruba: '!', huawei: '#', procurve: ';' };
 
   function fixScript(result) {
     const v = result.vendor, cm = COMMENT[v];
     const fails = result.findings.filter(f => f.status === 'fail' && f.fixLines && f.fixLines.length);
     if (!fails.length) return `${cm} Seçili profillerde düzeltilecek bulgu yok.`;
-    const out = [WRAP[v][0], `${cm} NETCUBE INTENT — config denetimi düzeltme taslağı. <...> değerlerini doldurun; secret değerleri yer tutucudur.`, `${cm} Değişikliği önce pilot cihazda ve konsol erişimi açıkken uygulayın.`];
+    const out = [WRAP[v][0], `${cm} NETCUBE TERM — config denetimi düzeltme taslağı. <...> değerlerini doldurun; secret değerleri yer tutucudur.`, `${cm} Değişikliği önce pilot cihazda ve konsol erişimi açıkken uygulayın.`];
     Object.keys(PROFILES).filter(p => result.profiles.includes(p)).forEach(p => {
       const items = fails.filter(f => f.profile === p); if (!items.length) return;
       out.push(`${cm}`, `${cm} ===== ${PROFILES[p].toLocaleUpperCase('tr-TR')} =====`);
@@ -568,6 +572,7 @@
     aruba: { hardening: ['show ssh server', 'show aaa authentication', 'show ntp status', 'show logging'], l2: ['show spanning-tree summary', 'show dhcpv4-snooping', 'show arp inspection'], dot1x: ['show aaa authentication port-access interface all client-status', 'show radius-server', 'show port-access clients'], routing: ['show ip ospf interface', 'show bgp ipv4 unicast summary'], vpn: [] },
     huawei: { hardening: ['display ssh server status', 'display aaa configuration', 'display ntp-service status', 'display logbuffer'], l2: ['display stp brief', 'display dhcp snooping', 'display arp anti-attack configuration check user-bind'], dot1x: ['display dot1x', 'display access-user', 'display radius-server configuration'], routing: ['display ospf interface', 'display bgp peer'], vpn: ['display ike sa', 'display ipsec sa', 'display ipsec policy', 'display interface tunnel'] }
   };
+  VERIFY.procurve = window.NETCUBE_PROCURVE.VERIFY;
   function verifyText(result) {
     const v = result.vendor, cm = COMMENT[v];
     const out = [`${cm} Düzeltmeler uygulandıktan sonra kontrol komutları`];
@@ -577,6 +582,7 @@
   }
   function rollbackText(result) {
     const v = result.vendor;
+    if (v === 'procurve') return window.NETCUBE_PROCURVE.ROLLBACK;
     if (v === 'cisco') return '! Uygulamadan ÖNCE yedek alın:\ncopy running-config flash:pre-audit.cfg\n\n! Geri dönüş (gerekirse):\nconfigure replace flash:pre-audit.cfg force\n\n! Uygulama sırasında otomatik geri alma için:\nconfigure terminal revert timer 10\n! ... değişiklikler ...\nconfigure confirm   ! onaylarsanız timer iptal olur';
     if (v === 'aruba') return '# Uygulamadan ÖNCE kontrol noktası alın:\ncheckpoint create pre-audit\n\n# Geri dönüş (gerekirse):\ncheckpoint rollback pre-audit\n\n# Otomatik geri alma için:\nconfigure terminal\n# ... değişiklikler ...\ncheckpoint auto confirm 10';
     return '# Uygulamadan ÖNCE kayıt noktası alın:\nsave pre-audit.cfg\n\n# Geri dönüş (gerekirse):\nstartup saved-configuration pre-audit.cfg\nreboot\n\n# Veya değişikliği kademeli uygulayıp her adımda "display current-configuration" ile karşılaştırın.';
@@ -605,7 +611,7 @@
   // Config metninden üretici, rol ve hostname tahmini (yükleme sonrası otomatik doldurma için)
   function detect(text) {
     const t = text || '';
-    const score = { cisco: 0, aruba: 0, huawei: 0 };
+    const score = { cisco: 0, aruba: 0, huawei: 0, procurve: window.NETCUBE_PROCURVE.is(t) ? 50 : 0 };
     const hit = (v, re, w) => { if (re.test(t)) score[v] += w || 1; };
     hit('huawei', /^sysname\s/m, 4); hit('huawei', /^undo\s/m, 2); hit('huawei', /^user-interface\s/m, 3); hit('huawei', /^return\s*$/m, 1);
     hit('huawei', /^info-center\s/m, 2); hit('huawei', /^snmp-agent\s/m, 2); hit('huawei', /port link-type\b/, 2); hit('huawei', /^stelnet\s/m, 2); hit('huawei', /^interface\s+(?:Gigabit|XGigabit|MultiGE|10GE|25GE|40GE|100GE)\S*/m, 1);
@@ -614,13 +620,14 @@
     hit('cisco', /^hostname\s/m, 1); hit('cisco', /^service\s/m, 2); hit('cisco', /^line vty/m, 3); hit('cisco', /^ip ssh\b/m, 2); hit('cisco', /^enable (?:secret|password)/m, 3);
     hit('cisco', /^aaa new-model/m, 2); hit('cisco', /switchport mode\b/, 3); hit('cisco', /^interface\s+(?:Fast|Gigabit|TenGigabit|TwentyFiveGig|FortyGigabit|HundredGig)\S*/m, 2); hit('cisco', /^spanning-tree mode\b/m, 2);
     const vendor = Object.keys(score).sort((a, b) => score[b] - score[a])[0];
-    const host = (t.match(/^(?:hostname|sysname)\s+(\S+)/m) || [])[1] || '';
+    const host = (t.match(/^(?:hostname|sysname)\s+"?([^\s"]+)/m) || [])[1] || '';
     let version = '';
     if (vendor === 'cisco') version = (t.match(/^version\s+(\S+)/m) || [])[1] || '';
     else if (vendor === 'aruba') version = (t.match(/ArubaOS-CX\s+\S*?(\d+\.\d+(?:\.\d+)?)/i) || [])[1] || '';
+    else if (vendor === 'procurve') version = (t.match(/release #([A-Z]+\.[\d.]+\d)/) || [])[1] || '';
     else version = (t.match(/^!?\s*Software Version\s+(\S+)/mi) || [])[1] || '';
     const ctx = makeCtx({ vendor, role: 'leaf', config: t }, {});
-    const role = ctx.accessPorts.length > 0 ? 'leaf' : 'spine';
+    const role = (vendor === 'procurve' ? !window.NETCUBE_PROCURVE.routed(ctx.blocks) : ctx.accessPorts.length > 0) ? 'leaf' : 'spine';
     return { vendor, role, hostname: host, version, scores: score, accessPorts: ctx.accessPorts.length };
   }
 

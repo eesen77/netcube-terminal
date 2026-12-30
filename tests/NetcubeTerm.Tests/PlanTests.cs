@@ -38,7 +38,7 @@ public class PlanTests
     [InlineData("cisco", "hostname A", true)]
     [InlineData("custom", "hostname A", true)]
     [InlineData("aruba", "!Version ArubaOS-CX FL.10.13", true)]
-    [InlineData("aruba", "Running configuration:\n\n; J9773A Configuration Editor; Created on release #YA.16", false)]
+    [InlineData("aruba", "Running configuration:\n\n; J9773A Configuration Editor; Created on release #YA.16", true)]
     [InlineData("fortigate", "config system global", false)]
     [InlineData("comware", "sysname A", false)]
     public void OnlyKnownVendorsAreAudited(string device, string text, bool ok) => Assert.Equal(ok, PlanTab.Supported(device, text));

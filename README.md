@@ -8,12 +8,17 @@ Windows için küçük, sekmeli bağlantı yöneticisi. Oturumlar klasörlerde d
 
 **[English README](README.en.md)**
 
+> **NetCube Intent artık burada.** Daha önce [ayrı bir proje](https://github.com/eesen77/netcube-intent) olan değişiklik planlama ve yapılandırma denetimi aracı, 1.3 sürümünden beri Netcube Term'in içindedir (Araçlar > Değişiklik planlama ve denetim) ve yalnızca burada geliştirilir.
+
+**[Kullanım kılavuzu (PDF)](docs/NetcubeTerm-Kullanim-Kilavuzu.pdf)**
+
 ## Özellikler
 
 - **Oturum türleri:** SSH, SFTP, SCP, Telnet, ham TCP, seri port, RDP ve VNC (sekme içinde), yerel kabuk (PowerShell, cmd, WSL), web tarayıcı
 - **Yapılandırma yedeği:** seçilen switch, router ve güvenlik duvarlarının yapılandırmasını SSH ya da Telnet ile toplu alır, şifreli saklar, yalnızca değişen sürümü ekler ve iki sürüm arasındaki farkı renkli gösterir (Cisco, Aruba, Huawei, Comware, FortiGate, Juniper, MikroTik ya da kendi komutunuz)
-- **Yapılandırma denetimi:** alınmış yedeği cihaza bağlanmadan inceler; güvenlik puanı, öncelikli bulgular ve düzeltme komutları verir (Cisco IOS-XE, Aruba CX, Huawei VRP)
-- **Değişiklik planlama:** isteğinizi düz cümleyle yazarsınız; cihaz başına komut, doğrulama, geri alma, fark ve risk değerlendirmesi hazırlar. Routing/VXLAN, 802.1X, kablolama, hardening, kampüs ve WAN/VPN modülleri vardır. **Hiçbir şeyi cihaza göndermez**; çıktılar taslaktır, model ve sürümünüze göre doğrulayın
+- **Yapılandırma denetimi:** alınmış yedeği cihaza bağlanmadan inceler; güvenlik puanı, öncelikli bulgular ve düzeltme komutları verir (Cisco IOS ve IOS-XE, Aruba CX, ProCurve / ArubaOS-Switch, Huawei VRP)
+- **Değişiklik planlama:** isteğinizi düz cümleyle yazarsınız; cihaz başına komut, doğrulama, geri alma, fark ve risk değerlendirmesi hazırlar. Routing/VXLAN, 802.1X, kablolama, hardening, kampüs ve WAN/VPN modülleri vardır. Catalyst 2960-X/XR, Catalyst 1000 ve ProCurve 2530–5400R gibi eski modelleri de tanır. **Hiçbir şeyi cihaza göndermez**; çıktılar taslaktır, model ve sürümünüze göre doğrulayın
+- **Uygulama kılavuzu:** planı; hazırlık listesi, doldurulacak değerler, her adımın açıklaması ve komutları, doğrulama ve geri dönüşle tek bir belgeye (HTML) çevirir. Belgeyi ağdan sorumlu kişiye verirsiniz, komutları o uygular
 - **Günlük yedek:** işaretlediğiniz cihazların yapılandırması program açıkken her gün alınır; değişen ya da alınamayan cihaz varsa bildirilir
 - **Klasörden devralma:** kullanıcı adı, parola, enable parolası, etki alanı ve atlama sunucusu klasöre bir kez yazılır, alttaki oturumlar kullanır
 - **Otomatik kilit:** boşta kalınca, Windows kilitlenince ya da Ctrl+Shift+L ile; bağlantılar sürer, ekran ana parolayla açılır

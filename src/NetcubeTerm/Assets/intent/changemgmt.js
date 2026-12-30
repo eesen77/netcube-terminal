@@ -1,5 +1,5 @@
 // Değişiklik yönetimi katmanı: config farkı (diff), risk puanı, CR/MOP raporu, ön kontrol,
-// kurumsal standart (golden config), isimlendirme standardı ve otomasyon (Ansible/Netmiko) dosyaları.
+// kurumsal standart (golden config) ve isimlendirme standardı.
 // Hepsi çevrimdışı ve statik analizdir; cihaza bağlanmaz. Risk puanı sezgiseldir.
 (function () {
   const CM = {};
@@ -12,7 +12,7 @@
     const out = []; const stack = [];
     String(text || '').split(/\r?\n/).forEach(raw => {
       const line = raw.replace(/\s+$/, ''); const t = line.trim();
-      if (!t || /^[!#]/.test(t) || /^(end|return|quit|exit)$/i.test(t)) return;
+      if (!t || /^[!#;]/.test(t) || /^(end|return|quit|exit)$/i.test(t)) return;
       const ind = line.length - line.trimStart().length;
       while (stack.length && stack[stack.length - 1].ind >= ind) stack.pop();
       const key = stack.map(x => x.t).concat(t).join(' > ');
@@ -107,14 +107,14 @@
 
   // ---------- Risk puanı (sezgisel) ----------
   const SIGNALS = [
-    { re: /^\s*(line vty|user-interface vty|aaa new-model|aaa authentication login|access-class|acl \d+ inbound)/mi, w: 15, t: 'Yönetim erişimi (AAA / VTY / ACL) değişiyor', m: 'Konsol veya OOB erişimi hazır olsun; yeni oturumda SSH erişimini doğrulamadan mevcut oturumu kapatmayın.' },
+    { re: /^\s*(line vty|user-interface vty|aaa new-model|aaa authentication (?:login|ssh)|no telnet-server|ip authorized-managers|access-class|acl \d+ inbound)/mi, w: 15, t: 'Yönetim erişimi (AAA / VTY / ACL) değişiyor', m: 'Konsol veya OOB erişimi hazır olsun; yeni oturumda SSH erişimini doğrulamadan mevcut oturumu kapatmayın.' },
     { re: /description MANAGEMENT/i, w: 20, t: 'Yönetim VLAN\'ı / adresi değişiyor', m: 'Yönetim adresini değiştirmeden önce yeni adresten erişimi doğrulayın; reload-in veya rollback zamanlayıcısı kullanın.' },
-    { re: /spanning-tree (vlan .*root|priority|mode)|^\s*stp (root|priority|mode)/mi, w: 15, t: 'STP root / öncelik değişiyor', m: 'Topoloji değişimi kısa kesintiye yol açabilir; bakım penceresinde ve önce root olacak cihazda uygulayın.' },
-    { re: /switchport trunk allowed|vlan trunk allowed|port trunk allow-pass|channel-group|interface port-channel|interface lag|eth-trunk/mi, w: 15, t: 'Trunk / LAG (uplink) yapısı değişiyor', m: 'Uplinkleri sırayla değiştirin; bir uplink ayakta kalırken diğerini yapılandırın.' },
+    { re: /spanning-tree (vlan .*root|priority|mode)|^\s*spanning-tree$|^\s*stp (root|priority|mode)/mi, w: 15, t: 'STP root / öncelik değişiyor', m: 'Topoloji değişimi kısa kesintiye yol açabilir; bakım penceresinde ve önce root olacak cihazda uygulayın.' },
+    { re: /switchport trunk allowed|^trunk \S+ trk\d|^\s+tagged \S|vlan trunk allowed|port trunk allow-pass|channel-group|interface port-channel|interface lag|eth-trunk/mi, w: 15, t: 'Trunk / LAG (uplink) yapısı değişiyor', m: 'Uplinkleri sırayla değiştirin; bir uplink ayakta kalırken diğerini yapılandırın.' },
     { re: /^\s*(router (ospf|bgp|eigrp)|ospf \d|bgp \d|ip route |ip route-static)/mi, w: 12, t: 'Yönlendirme (OSPF / BGP / EIGRP / statik) değişiyor', m: 'Komşuluk ve rota sayılarını önce/sonra karşılaştırın (show ip route summary).' },
     { re: /^\s*(ip route 0\.0\.0\.0|ip route-static 0\.0\.0\.0)/mi, w: 10, t: 'Varsayılan rota değişiyor', m: 'İnternet / merkez erişimi etkilenebilir; yedek yol hazır olmadan değiştirmeyin.' },
     { re: /stackwise-virtual|^\s*vsx\b|^\s*vpc domain|dfs-group|css enable|feature vpc|stack slot/mi, w: 25, t: 'Sanallaştırma (VSS / vPC / VSX / CSS / M-LAG / stack) kuruluyor', m: 'Genellikle chassis yeniden başlatması gerekir; tek seferde tek eşi değiştirin ve dual-active tespitini doğrulayın.' },
-    { re: /dot1x system-auth-control|aaa authentication port-access|dot1x enable|authentication port-control auto/mi, w: 12, t: '802.1X kimlik doğrulama zorunlu kılınıyor', m: 'Önce pilot portlarda ve monitor/open modunda deneyin; critical VLAN ve RADIUS yedeğini doğrulayın.' },
+    { re: /dot1x system-auth-control|aaa port-access authenticator active|aaa authentication port-access|dot1x enable|authentication port-control auto/mi, w: 12, t: '802.1X kimlik doğrulama zorunlu kılınıyor', m: 'Önce pilot portlarda ve monitor/open modunda deneyin; critical VLAN ve RADIUS yedeğini doğrulayın.' },
     { re: /crypto ikev2|crypto ipsec|ike proposal|ipsec policy|tunnel protection|crypto map/mi, w: 10, t: 'VPN / IPsec tüneli değişiyor', m: 'Tünel kesintisi uzak şubeleri etkiler; önce yedek hub / yol üzerinde doğrulayın.' }
   ];
 
@@ -194,16 +194,16 @@
 
   // ---------- Kurumsal standart (golden config) ----------
   CM.getGolden = function () {
-    try { const o = JSON.parse(window.termStore.getItem(GKEY) || '{}'); return { enabled: Boolean(o.enabled), cisco: o.cisco || '', aruba: o.aruba || '', huawei: o.huawei || '' }; } catch (e) { return { enabled: false, cisco: '', aruba: '', huawei: '' }; }
+    try { const o = JSON.parse(window.termStore.getItem(GKEY) || '{}'); return { enabled: Boolean(o.enabled), cisco: o.cisco || '', aruba: o.aruba || '', huawei: o.huawei || '', procurve: o.procurve || '' }; } catch (e) { return { enabled: false, cisco: '', aruba: '', huawei: '', procurve: '' }; }
   };
   CM.setGolden = function (g) { try { window.termStore.setItem(GKEY, JSON.stringify(g)); } catch (e) { /* yok */ } };
   CM.inject = function (vendor, text, g) {
     if (!g || !g.enabled || typeof text !== 'string') return text;
-    const block = g[vendor === 'cisco' ? 'cisco' : vendor === 'aruba' ? 'aruba' : 'huawei'] || '';
+    const block = g[vendor] || '';
     const have = new Set(text.split(/\r?\n/).map(l => l.trim()));
     const lines = block.split(/\r?\n/).map(l => l.replace(/\s+$/, '')).filter(l => l.trim() && !have.has(l.trim()));
     if (!lines.length) return text;
-    const cm = vendor === 'huawei' ? '#' : '!'; const arr = text.split(NL);
+    const cm = { huawei: '#', procurve: ';' }[vendor] || '!'; const arr = text.split(NL);
     let last = arr.length; while (last > 0 && !arr[last - 1].trim()) last--;
     const tail = last > 0 && /^(end|return)$/i.test(arr[last - 1].trim()) ? last - 1 : last;
     arr.splice(tail, 0, `${cm} ===== KURUMSAL STANDART (Golden config) =====`, ...lines);
@@ -220,34 +220,6 @@
     const nn = String(n).padStart(2, '0');
     const out = c.pattern.replace(/\{site\}/gi, c.site || 'SITE').replace(/\{role\}/gi, role).replace(/\{nn\}/g, nn).replace(/\{n\}/g, String(n));
     return out.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').toUpperCase() || def;
-  };
-
-  // ---------- Otomasyon dosyaları (Ansible / Netmiko) ----------
-  CM.automation = function (devices) {
-    const ans = d => ({ cisco: 'cisco.ios.ios', aruba: 'arubanetworks.aoscx.aoscx', huawei: 'community.network.ce' }[d.vendor] || 'ansible.netcommon.network_cli');
-    const net = d => ({ cisco: 'cisco.ios.ios', aruba: 'arubanetworks.aoscx.aoscx', huawei: 'huawei.vrp' }[d.vendor] || 'ios');
-    const nm = d => ({ cisco: 'cisco_ios', aruba: 'aruba_os', huawei: 'huawei' }[d.vendor] || 'cisco_ios');
-    const hosts = ['# Netcube Term: örnek envanter. <...> değerlerini doldurun; parolaları vault ile saklayın.', 'all:', '  children:'];
-    ['cisco', 'aruba', 'huawei'].forEach(v => {
-      const list = devices.filter(d => d.vendor === v); if (!list.length) return;
-      hosts.push(`    ${v}:`, '      vars:', `        ansible_network_os: ${net(list[0])}`, '        ansible_connection: ansible.netcommon.network_cli', '        ansible_user: <USER>', '        ansible_password: "{{ vault_device_password }}"', '      hosts:');
-      list.forEach(d => hosts.push(`        ${d.name}:`, `          ansible_host: ${d.mgmt ? String(d.mgmt).split('/')[0] : '<MGMT_IP>'}`, `          cfg_file: ../${d.file}`));
-    });
-    const play = ['# Netcube Term: örnek Ansible playbook. Varsayılan olarak yalnız FARK gösterir (--check --diff).',
-      '# Uygulamak için: ansible-playbook -i hosts.yml site.yml   (check_mode kapalıyken değişiklik yapar)',
-      '- name: Netcube Term - Cisco', '  hosts: cisco', '  gather_facts: false', '  tasks:', '    - name: Config uygula (varsayılan dry-run)', '      cisco.ios.ios_config:', '        src: "{{ cfg_file }}"', '      check_mode: "{{ dry_run | default(true) }}"', '      diff: true', '',
-      '- name: Netcube Term - Aruba AOS-CX', '  hosts: aruba', '  gather_facts: false', '  tasks:', '    - name: Config uygula (varsayılan dry-run)', '      arubanetworks.aoscx.aoscx_config:', '        src: "{{ cfg_file }}"', '      check_mode: "{{ dry_run | default(true) }}"', '      diff: true', '',
-      '- name: Netcube Term - Huawei VRP', '  hosts: huawei', '  gather_facts: false', '  tasks:', '    - name: Config uygula (varsayılan dry-run)', '      community.network.ce_config:', '        src: "{{ cfg_file }}"', '      check_mode: "{{ dry_run | default(true) }}"', '      diff: true', '',
-      '# Not: ansible_network_os ve modül adları kurulu collection sürümünüze göre doğrulanmalıdır. Uygulamak için: -e dry_run=false'];
-    const py = ['#!/usr/bin/env python3', '"""Netcube Term: örnek Netmiko betiği. Varsayılan olarak hiçbir şey göndermez (dry-run).', 'Uygulamak için --apply verin. Önce lab/pilot cihazda deneyin; cihaz yedeğini alın."""',
-      'import argparse, getpass, json, pathlib', 'from netmiko import ConnectHandler', '',
-      `DEVICES = ${JSON.stringify(devices.map(d => ({ name: d.name, device_type: nm(d), host: d.mgmt ? String(d.mgmt).split('/')[0] : '<MGMT_IP>', cfg: '../' + d.file })), null, 2).split(NL).join(NL)}`, '',
-      'def main():', '    ap = argparse.ArgumentParser()', '    ap.add_argument("--apply", action="store_true", help="komutları gerçekten gönder")', '    ap.add_argument("--only", help="yalnız bu cihaz adı")', '    a = ap.parse_args()', '    user = input("Kullanıcı: ")', '    pw = getpass.getpass("Parola: ")',
-      '    for d in DEVICES:', '        if a.only and d["name"] != a.only:', '            continue', '        lines = [l for l in pathlib.Path(__file__).parent.joinpath(d["cfg"]).read_text(encoding="utf-8").splitlines() if l.strip() and not l.lstrip().startswith(("!", "#"))]',
-      '        print(f"{d[\'name\']}: {len(lines)} komut" + ("" if a.apply else " (dry-run, gönderilmedi)"))', '        if not a.apply:', '            continue', '        conn = ConnectHandler(device_type=d["device_type"], host=d["host"], username=user, password=pw)',
-      '        print(conn.send_config_set(lines))', '        conn.disconnect()', '', 'if __name__ == "__main__":', '    main()', ''];
-    void ans;
-    return [{ name: 'automation/hosts.yml', data: hosts.join(NL) + NL }, { name: 'automation/site.yml', data: play.join(NL) + NL }, { name: 'automation/push_netmiko.py', data: py.join(NL) }];
   };
 
   // ---------- Planı işleme: golden config, fark, ön kontrol, risk ve CR ----------

@@ -433,7 +433,7 @@ window.NETCUBE_EN = {
   "Access/leaf rolü gerektirir": "Requires an access/leaf role",
   "Bu platform için uygulanamaz": "Not applicable for this platform",
   "Uygulanamaz veya kullanılmıyor": "Not applicable or not in use",
-  "{0} NETCUBE INTENT — config denetimi düzeltme taslağı.": "{0} NETCUBE INTENT — config audit fix draft.",
+  "{0} NETCUBE TERM — config denetimi düzeltme taslağı.": "{0} NETCUBE TERM — config audit fix draft.",
   "<...> değerlerini doldurun; secret değerleri yer tutucudur.": "Fill in the <...> values; secret values are placeholders.",
   "{0} Seçili profillerde düzeltilecek bulgu yok.": "{0} No findings to fix in the selected profiles.",
   "{0} Değişikliği önce pilot cihazda ve konsol erişimi açıkken uygulayın.": "{0} Apply the change on a pilot device first, with console access open.",
@@ -844,7 +844,7 @@ Object.assign(window.NETCUBE_EN, {
   "! Mümkünse spoke WAN adres aralığıyla sınırlayın: match identity remote address <WAN_RANGE> <MASK>": "! If possible, restrict it to the spoke WAN address range: match identity remote address <WAN_RANGE> <MASK>"
 });
 Object.assign(window.NETCUBE_EN, {
-  "^{0} NETCUBE INTENT — config denetimi düzeltme taslağı. <...> değerlerini doldurun; secret değerleri yer tutucudur.": "{0} NETCUBE INTENT — config audit fix draft. Fill in the <...> values; secret values are placeholders."
+  "^{0} NETCUBE TERM — config denetimi düzeltme taslağı. <...> değerlerini doldurun; secret değerleri yer tutucudur.": "{0} NETCUBE TERM — config audit fix draft. Fill in the <...> values; secret values are placeholders."
 });
 Object.assign(window.NETCUBE_EN, {
   "Gateway yedekliliği (FHRP)": "Gateway redundancy (FHRP)",
@@ -882,7 +882,7 @@ Object.assign(window.NETCUBE_EN, {
   "# ===== {0} · {1} · {2} üyeli stack =====": "# ===== {0} · {1} · {2}-member stack =====",
   "11. Sanallaştırma durumunu doğrula ({0}).": "11. Verify the virtualization status ({0}).",
   "12. Port-channel/LAG üyelerinin tüm şasilerde bundle olduğunu doğrula.": "12. Verify that the Port-channel/LAG members are bundled on all chassis.",
-  "13. Stack üyelerini ve rollerini doğrula (show switch / show vsf / display stack).": "13. Verify the stack members and their roles (show switch / show vsf / display stack).",
+  "13. Stack üyelerini ve rollerini doğrula (show switch / show vsf / show stacking / display stack).": "13. Verify the stack members and their roles (show switch / show vsf / show stacking / display stack).",
   "14. İki çift arasındaki çift taraflı LAG'ın (4 bağlantı) bundle olduğunu ve her iki çiftte up olduğunu doğrula.": "14. Verify that the double-sided LAG between the two pairs (4 links) is bundled and up on both pairs.",
   "15. Gateway rollerini (active/standby veya master/backup) doğrula (show standby brief / show vrrp brief / show glbp brief / display vrrp).": "15. Verify the gateway roles (active/standby or master/backup) (show standby brief / show vrrp brief / show glbp brief / display vrrp).",
   "TOPOLOJİ SEÇİMLERİ": "TOPOLOGY CHOICES",
@@ -1103,4 +1103,50 @@ Object.assign(window.NETCUBE_EN, {
   "Kaldırılan satırların kullanımda olmadığını doğrulayın; rollback için yedeği saklayın.": "Verify that the removed lines are not in use; keep the backup for rollback.",
   "TACACS+ doğrulama:": "TACACS+ verification:",
   "TACACS+ sunucuları RADIUS sunucu kutusundaki IP'lerde varsayıldı; gerçek adresleri ve anahtarı girin.": "The TACACS+ servers are assumed to use the IPs in the RADIUS servers box; enter the real addresses and key."
+});
+Object.assign(window.NETCUBE_EN, {
+  "! SSH anahtarı yoksa önce \"crypto key generate rsa modulus 2048\" çalıştırın": "! If there is no SSH key, run \"crypto key generate rsa modulus 2048\" first"
+});
+Object.assign(window.NETCUBE_EN, {
+  "{0} yönlendirme yapmaz (yalnız Layer 2); bu cihaz için komut üretilmedi.": "{0} does not route (Layer 2 only); no commands were produced for this device.",
+  "! Klasik IOS: önce \"show sdm prefer\" ile routing destekli şablonu ve \"ip routing\" durumunu doğrulayın; şablon değişikliği yeniden başlatma ister": "! Classic IOS: first check the routing template with \"show sdm prefer\" and the state of \"ip routing\"; changing the template needs a restart",
+  "! FlexStack: kabloları bağlayıp switch numaralarını/önceliklerini doğrulayın": "! FlexStack: connect the cables and check the switch numbers/priorities",
+  "Önce pilot portlarda ve monitor/open modunda deneyin; critical VLAN ve RADIUS yedeğini doğrulayın.": "Try it on pilot ports in monitor/open mode first; verify the critical VLAN and the backup RADIUS server.",
+  "Topoloji değişimi kısa kesintiye yol açabilir; bakım penceresinde ve önce root olacak cihazda uygulayın.": "A topology change can cause a short interruption; apply it in a maintenance window, starting with the device that will be root.",
+  "İnternet / merkez erişimi etkilenebilir; yedek yol hazır olmadan değiştirmeyin.": "Internet / head office access may be affected; do not change it without a backup path.",
+  "Uplinkleri sırayla değiştirin; bir uplink ayakta kalırken diğerini yapılandırın.": "Change the uplinks one at a time; keep one up while you configure the other.",
+  "Genellikle chassis yeniden başlatması gerekir; tek seferde tek eşi değiştirin ve dual-active tespitini doğrulayın.": "A chassis restart is usually needed; change one peer at a time and verify dual-active detection.",
+  "Tünel kesintisi uzak şubeleri etkiler; önce yedek hub / yol üzerinde doğrulayın.": "A tunnel outage affects remote branches; verify on the backup hub / path first.",
+  "{0} stack desteklemiyor; ayrı switch olarak bırakıldı.": "{0} does not support stacking; it was left as a separate switch.",
+  "{0} üyeli stack": "stack of {0}",
+  "Snapshot fingerprint: YENİ-KURULUM": "Snapshot fingerprint: NEW-INSTALLATION",
+  "Kılavuz": "Guide",
+  "Kılavuzu indir (HTML)": "Download guide (HTML)",
+  "Catalyst 2960-X (klasik IOS).": "Catalyst 2960-X (classic IOS).",
+  "Statik routing için uygun SDM şablonu gerekir; OSPF desteğini sürümünüz için doğrulayın.": "Static routing needs a suitable SDM template; check OSPF support for your version.",
+  "BGP ve VXLAN yok.": "No BGP or VXLAN.",
+  "Catalyst 2960-XR, IP Lite (klasik IOS).": "Catalyst 2960-XR, IP Lite (classic IOS).",
+  "OSPF desteği sınırlıdır; BGP ve VXLAN yok.": "OSPF support is limited; no BGP or VXLAN.",
+  "Catalyst 1000 (klasik IOS).": "Catalyst 1000 (classic IOS).",
+  "Access sınıfı; stack yok, yalnız statik routing.": "Access class; no stacking, static routing only.",
+  "Access sınıfı; yalnız statik routing.": "Access class; static routing only.",
+  "Yalnız Layer 2 access; routing yok.": "Layer 2 access only; no routing.",
+  "Tek area OSPF; stack için VSF.": "Single-area OSPF; VSF for stacking.",
+  "Tek area OSPF; stack arka panel modülüyle kurulur.": "Single-area OSPF; stacking uses the backplane module.",
+  "ProCurve 10/100 access; yalnız statik routing.": "ProCurve 10/100 access; static routing only.",
+  "Eski ProCurve ailesi.": "Older ProCurve family.",
+  "Komutları cihazınızdaki sürümle doğrulayın; yalnız statik routing.": "Check the commands against the version on your device; static routing only.",
+  "OSPF için WB.16.02 veya üzeri gerekir; stack arka panel modülüyle kurulur.": "OSPF needs WB.16.02 or later; stacking uses the backplane module.",
+  "ArubaOS-Switch core/dağıtım.": "ArubaOS-Switch core/distribution.",
+  "OSPF ve VRRP var; bu araç BGP üretmez.": "Has OSPF and VRRP; this tool does not produce BGP.",
+  "Modüler core (portlar A1, B1…).": "Modular core (ports A1, B1…).",
+  "Şube router (ISR 4000). IPsec/DMVPN için Security (K9) lisansı ve şifreleme throughput lisansı gerekir.": "Branch router (ISR 4000). IPsec/DMVPN needs the Security (K9) licence and an encryption throughput licence.",
+  "Şube/küçük hub (ISR 4000). IPsec throughput lisansına (HSEC) bağlıdır.": "Branch/small hub (ISR 4000). IPsec throughput depends on the HSEC licence.",
+  "Catalyst 8200 edge platformu; DNA lisansı ve IPsec throughput lisansı gerekir.": "Catalyst 8200 edge platform; needs a DNA licence and an IPsec throughput licence.",
+  "Catalyst 8300 edge platformu; hub için uygun, throughput lisansı gerekir.": "Catalyst 8300 edge platform; suitable as a hub, needs a throughput licence.",
+  "Şube router (AR). IPsec ve GRE var; DMVPN yok (Huawei DSVPN ayrı).": "Branch router (AR). Has IPsec and GRE; no DMVPN (Huawei DSVPN is separate).",
+  "Şube/merkez router (AR6000). IPsec ve GRE var; DMVPN yok.": "Branch/head office router (AR6000). Has IPsec and GRE; no DMVPN.",
+  "Merkez router (AR6000). IPsec ve GRE var; DMVPN yok.": "Head office router (AR6000). Has IPsec and GRE; no DMVPN.",
+  "Yüksek kapasiteli merkez router (AR6000). IPsec ve GRE var; DMVPN yok.": "High-capacity head office router (AR6000). Has IPsec and GRE; no DMVPN.",
+  "Nexus 9300 (NX-OS). vPC, çok katmanlı (double-sided) vPC ve VXLAN destekli.": "Nexus 9300 (NX-OS). Supports vPC, double-sided vPC and VXLAN."
 });

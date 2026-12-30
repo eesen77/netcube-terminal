@@ -154,7 +154,7 @@ namespace NetcubeTerm.Views
                 try
                 {
                     var v = r.Versions[0]; var text = await Task.Run(() => store.Read(v));
-                    if (!Supported(r.Session.Device, text)) { problems.Add($"{r.Name}: {Tr("bu üretici desteklenmiyor (yalnızca Cisco, Aruba CX ve Huawei VRP)")}"); continue; }
+                    if (!Supported(r.Session.Device, text)) { problems.Add($"{r.Name}: {Tr("bu üretici desteklenmiyor (yalnızca Cisco, Aruba, ProCurve ve Huawei VRP)")}"); continue; }
                     if (IsNxos(text)) problems.Add($"{r.Name}: {Tr("NX-OS: kurallar IOS-XE içindir, sonucu doğrulayın")}");
                     configs.Add(new PlanConfig { name = $"{r.Name} · {Tr("yedek")} {v.Started:dd.MM.yyyy HH:mm}", text = text });
                 }
@@ -163,11 +163,10 @@ namespace NetcubeTerm.Views
             return (configs, string.Join("\n", problems));
         }
 
-        /// <summary>The page would take any other text for the nearest of its three vendors and invent findings.</summary>
+        /// <summary>The page would take any other text for the nearest of its vendors and invent findings.</summary>
         public static bool Supported(string device, string text) => device switch
         {
-            "cisco" or "huawei" or Connections.DeviceProfile.Custom or "" => true,
-            "aruba" => !Regex.IsMatch(text, @"^\s*;.*(Configuration Editor|Ver #)", RegexOptions.Multiline), // ArubaOS-Switch
+            "cisco" or "aruba" or "huawei" or Connections.DeviceProfile.Custom or "" => true,
             _ => false
         };
 

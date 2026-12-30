@@ -699,7 +699,7 @@ Planlama sayfası açılamadı: ⇒The planning page could not be opened:
 Plan kaydedilemedi: ⇒The plan could not be saved: 
 yedek⇒backup
 yedeği yok⇒no backup
-bu üretici desteklenmiyor (yalnızca Cisco, Aruba CX ve Huawei VRP)⇒this vendor is not supported (only Cisco, Aruba CX and Huawei VRP)
+bu üretici desteklenmiyor (yalnızca Cisco, Aruba, ProCurve ve Huawei VRP)⇒this vendor is not supported (only Cisco, Aruba, ProCurve and Huawei VRP)
 NX-OS: kurallar IOS-XE içindir, sonucu doğrulayın⇒NX-OS: the rules are for IOS-XE, verify the result
 Tek seferde en çok {0} cihaz açılır; ilk {1} cihaz alındı.⇒At most {0} devices open at a time; the first {1} were taken.
 Yedekten seç⇒Choose from backups

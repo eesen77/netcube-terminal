@@ -2,7 +2,9 @@
 // (statik HTML + dinamik sonuçlar + rapor satırları) sözlükten çevrilir ve dil
 // değişince geri alınır. Yapılandırma komutları dilden bağımsızdır, çevrilmez.
 (function () {
-  const EN = window.NETCUBE_EN || {};
+  const EN = Object.assign(window.NETCUBE_EN || {}, window.NETCUBE_PROCURVE.en, window.NETCUBE_GUIDE.en);
+  // Kılavuz açıklamaları yorum işareti olmadan gösterir
+  Object.keys(EN).forEach(k => { const s = k.replace(/^[!#;]\s*/, ''); if (s !== k && !(s in EN)) EN[s] = EN[k].replace(/^[!#;]\s*/, ''); });
   const exact = new Map();
   const pats = [];
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -45,6 +47,7 @@
     if (exact.has(s)) out = exact.get(s);
     // 1) öncelikli kalıplar (yapısal satırlar)
     if (out === null) for (const p of pats) { if (!p.prio) break; if (p.lit && !s.includes(p.lit)) continue; const r = applyPat(p, s, depth); if (r !== null) { out = r; break; } }
+    if (out === null) { const c = s.match(/^([!#;]) (\S.*)$/); if (c) { const r = trLine(c[2], depth + 1); if (r !== c[2]) out = c[1] + ' ' + r; } }
     // 2) " — " ile ayrılmış parçalar
     if (out === null && s.includes(' — ')) out = splitJoin(s, ' — ', depth, ' — ', true);
     // 3) genel kalıplar

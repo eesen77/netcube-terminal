@@ -8,12 +8,17 @@ A small tabbed connection manager for Windows. Sessions live in folders and ever
 
 *[Türkçe README](README.md)*
 
+> **NetCube Intent now lives here.** The change planning and configuration audit tool, formerly [a separate project](https://github.com/eesen77/netcube-intent), has been part of Netcube Term since version 1.3 (Tools > Change planning and audit) and is developed only here.
+
+[User guide (PDF, in Turkish)](docs/NetcubeTerm-Kullanim-Kilavuzu.pdf)
+
 ## Features
 
 - **Session types:** SSH, SFTP, SCP, Telnet, raw TCP, serial port, RDP and VNC (in tabs), local shell (PowerShell, cmd, WSL), web browser
 - **Configuration backup:** fetches the configuration of selected switches, routers and firewalls over SSH or Telnet, on request or daily, stores it encrypted, adds a version only when something changed and shows the differences in colour (Cisco, Aruba, Huawei, Comware, FortiGate, Juniper, MikroTik or your own command)
-- **Configuration audit:** examines a stored backup without connecting to the device; gives a security score, prioritised findings and fix commands (Cisco IOS-XE, Aruba CX, Huawei VRP)
-- **Change planning:** describe the change in plain words and get commands, verification, rollback, diff and a risk assessment per device, for routing/VXLAN, 802.1X, cabling, hardening, campus and WAN/VPN. **It never sends anything to a device**; the output is a draft, so verify it for your model and version
+- **Configuration audit:** examines a stored backup without connecting to the device; gives a security score, prioritised findings and fix commands (Cisco IOS and IOS-XE, Aruba CX, ProCurve / ArubaOS-Switch, Huawei VRP)
+- **Change planning:** describe the change in plain words and get commands, verification, rollback, diff and a risk assessment per device, for routing/VXLAN, 802.1X, cabling, hardening, campus and WAN/VPN. Older models such as Catalyst 2960-X/XR, Catalyst 1000 and ProCurve 2530–5400R are included. **It never sends anything to a device**; the output is a draft, so verify it for your model and version
+- **Implementation guide:** turns the plan into one document (HTML) with a preparation list, the values to fill in, the explanation and commands of each step, verification and rollback. You hand it to the person responsible for the network, who applies the commands
 - **Inheritance from folders:** user name, password, enable password, domain and jump host are entered once on the folder
 - **Jump hosts, SSH tunnels** (local, remote, SOCKS) and **SSH agent** (Windows OpenSSH, Pageant)
 - **Automatic lock** when idle, with Windows, or with Ctrl+Shift+L; connections keep running

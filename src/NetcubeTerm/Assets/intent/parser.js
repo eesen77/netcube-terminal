@@ -1,4 +1,4 @@
-// Config çözümleyici: Cisco IOS-XE, Aruba AOS-CX ve Huawei VRP running-config
+// Config çözümleyici: Cisco IOS/IOS-XE, Aruba AOS-CX, ArubaOS-Switch (ProCurve) ve Huawei VRP running-config
 // metninden planlamada kullanılan olguları çıkarır. Cihaza bağlanmaz.
 (function () {
   const IP = '(\\d{1,3}(?:\\.\\d{1,3}){3})';
@@ -29,14 +29,14 @@
 
     let ctx = null; // { type, ref }
     for (const raw of lines) {
-      if (!raw.trim() || /^\s*[!#]/.test(raw)) { if (/^[!#]/.test(raw)) ctx = null; continue; }
+      if (!raw.trim() || /^\s*[!#;]/.test(raw)) { if (/^[!#;]/.test(raw)) ctx = null; continue; }
       const indented = /^\s/.test(raw);
       const line = raw.trim();
       let m;
 
       if (!indented) {
         ctx = null;
-        if ((m = line.match(/^(?:hostname|sysname)\s+(\S+)/i))) { facts.hostname = m[1]; continue; }
+        if ((m = line.match(/^(?:hostname|sysname)\s+"?([^\s"]+)/i))) { facts.hostname = m[1]; continue; }
         if ((m = line.match(/^vlan\s+batch\s+(.+)$/i))) { expandVlanList(m[1]).forEach(id => setVlan(id)); continue; }
         if ((m = line.match(/^vlan\s+(?:id\s+)?(\d+)\s*$/i))) { const id = Number(m[1]); setVlan(id); ctx = { type: 'vlan', ref: id }; continue; }
         if ((m = line.match(/^vlan\s+([\d,\-\s]+)$/i))) { expandVlanList(m[1]).forEach(id => setVlan(id)); continue; }
@@ -53,6 +53,7 @@
           if (m[2]) facts.ospf.routerId = m[2];
           ctx = { type: 'ospf', ref: facts.ospf }; continue;
         }
+        if (/^router\s+ospf$/i.test(line)) { facts.ospf = facts.ospf || { pid: '', routerId: '', areas: [] }; ctx = { type: 'ospf', ref: facts.ospf }; continue; } // ArubaOS-Switch: process numarası yok
         if ((m = line.match(/^router\s+bgp\s+(\d+)/i)) || (m = line.match(/^bgp\s+(\d+)\s*$/i))) {
           facts.bgp = facts.bgp || { asn: m[1], neighbors: [] };
           ctx = { type: 'bgp', ref: facts.bgp }; continue;
@@ -60,7 +61,7 @@
         if ((m = line.match(/^router\s+eigrp\s+(\S+)/i))) { facts.eigrp = { asn: m[1] }; ctx = { type: 'eigrp', ref: facts.eigrp }; continue; }
         if (/^evpn\b/i.test(line) || /^vxlan\b/i.test(line) || /^bridge-domain\b/i.test(line)) { facts.nve = true; ctx = { type: 'evpn' }; if ((m = line.match(/vni\s+(\d+)/i))) facts.vnis.push(Number(m[1])); continue; }
         if ((m = line.match(/^ip\s+route(?:-static)?\s+(?:vrf\s+\S+\s+)?(\S+)\s+(\S+)/i))) { facts.statics.push(m[1] + ' ' + m[2]); continue; }
-        if (/^(?:ip\s+)?ssh\s+(?:server|version|enable)|^ip ssh version|^stelnet server enable|^ssh server/i.test(line)) facts.ssh = true;
+        if (/^ip ssh$|^(?:ip\s+)?ssh\s+(?:server|version|enable)|^ip ssh version|^stelnet server enable|^ssh server/i.test(line)) facts.ssh = true;
         if ((m = line.match(/vni\s+(\d+)/i))) { facts.vnis.push(Number(m[1])); facts.nve = true; }
         continue;
       }
@@ -68,7 +69,11 @@
       // girintili satırlar: mevcut bağlama göre
       if (!ctx) continue;
       if (ctx.type === 'vlan') {
-        if ((m = line.match(/^(?:name|description)\s+(\S+)/i))) setVlan(ctx.ref, m[1]);
+        if ((m = line.match(/^(?:name|description)\s+(?:"([^"]*)"|(\S+))/i))) setVlan(ctx.ref, m[1] || m[2]);
+        else if ((m = line.match(new RegExp('^ip\\s+address\\s+' + IP, 'i')))) { // ArubaOS-Switch: adres VLAN altında
+          const last = facts.ifaces.find(i => i.name === 'vlan ' + ctx.ref);
+          if (last) last.ips.push(m[1]); else facts.ifaces.push({ name: 'vlan ' + ctx.ref, ip: m[1], ips: [m[1]], desc: '' });
+        }
       } else if (ctx.type === 'iface') {
         if ((m = line.match(new RegExp('^ip\\s+address\\s+' + IP + '(?:\\s+' + IP + '|/(\\d+))?', 'i')))) {
           if (!ctx.ref.ip) ctx.ref.ip = m[1];
@@ -100,7 +105,7 @@
     parts.push(f.hostname ? `host ${f.hostname}` : 'hostname yok');
     parts.push(`${f.vlans.length} VLAN`);
     parts.push(`${f.ifaces.length} arayüz`);
-    if (f.ospf) parts.push(`OSPF ${f.ospf.pid}`);
+    if (f.ospf) parts.push(`OSPF ${f.ospf.pid}`.trim());
     if (f.bgp) parts.push(`BGP AS ${f.bgp.asn}`);
     if (f.eigrp) parts.push(`EIGRP ${f.eigrp.asn}`);
     if (f.vnis.length) parts.push(`${f.vnis.length} VNI`);

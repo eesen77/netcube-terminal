@@ -1,0 +1,130 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Netcube Term Kullanım Kılavuzu</title>
+<style>
+@page{size:A4;margin:20mm 18mm 20mm;@bottom-left{content:"Netcube Term 1.4 · Kullanım kılavuzu";font:8.5pt "Segoe UI";color:#666}@bottom-right{content:counter(page);font:8.5pt "Segoe UI";color:#666}}
+@page:first{@bottom-left{content:""}@bottom-right{content:""}}
+*{box-sizing:border-box}body{font:10.5pt/1.5 "Segoe UI",sans-serif;color:#1d1d1d;margin:0;-webkit-print-color-adjust:exact}
+h1{font-size:34pt;line-height:1.1;margin:0 0 6mm;font-weight:600}h2{font-size:19pt;font-weight:600;margin:0 0 4mm;break-before:page;break-after:avoid}h3{font-size:12.5pt;font-weight:600;margin:6mm 0 1.5mm;break-after:avoid}
+p{margin:0 0 2.5mm}ol,ul{margin:0 0 3mm;padding-left:6mm}li{margin-bottom:1mm}li,tr,figure,.not{break-inside:avoid}
+figure{margin:4mm 0 5mm}figure img{display:block;max-width:100%;border:1px solid #bbb;border-radius:4px}figcaption{font-size:9pt;color:#555;margin-top:1.5mm}
+table{border-collapse:collapse;width:100%;margin:2mm 0 4mm}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #d5d5d5;padding:1.8mm 3mm 1.8mm 0}th{font-weight:600;border-color:#888}
+code,kbd{font:9.5pt Consolas,monospace;background:#f0f0f0;padding:.2mm 1mm;border-radius:2px}
+.not{border:1px solid #c9a227;background:#fdf8e6;border-radius:4px;padding:3mm 4mm;margin:3mm 0 4mm}.not p:last-child{margin:0}
+.kapak{height:250mm;display:flex;flex-direction:column;justify-content:center}.kapak img{width:34mm;margin-bottom:10mm}.kapak p{font-size:13pt;color:#444}
+.ic{list-style:none;padding:0}.ic a{display:flex;justify-content:space-between;color:inherit;text-decoration:none;border-bottom:1px solid #ddd;padding:1.8mm 0}.ic li{margin:0}
+a{color:#1f5c94}
+</style></head><body>
+<div class="kapak"><img src="../../branding/icon.png" alt=""><h1>Netcube Term<br>Kullanım Kılavuzu</h1><p>Sürüm 1.4 · Windows 10 ve 11</p><p style="margin-top:14mm;font-size:10.5pt">github.com/eesen77/netcube-terminal</p></div>
+<h2>İçindekiler</h2><ul class="ic"><!--IC--></ul>
+<p style="margin-top:6mm;color:#555">Ekranlardaki şirket, cihaz ve adresler örnektir. Bazı ekranlar önceki sürümlerden alınmıştır; düzen aynıdır.</p>
+
+<h2 id="b1">1. Başlarken</h2>
+<h3>Gerekenler</h3><p>Windows 10 (1809 ve sonrası) ya da Windows 11, 64 bit. Terminal, Edge WebView2 bileşenini kullanır; Windows 11’de hazır gelir.</p>
+<h3>İndirme ve ilk açılış</h3>
+<ol><li>GitHub sayfasındaki <b>Releases</b> bölümünden zip dosyasını indirin.</li><li>Zip’i bir klasöre çıkarın ve <code>NetcubeTerm.exe</code> dosyasını çalıştırın. Kurulum yoktur.</li><li>En az 8 karakterlik bir ana parola belirleyin ve <b>Kasayı oluştur</b> düğmesine basın.</li></ol>
+<div class="not"><p><b>Ana parolayı unutmayın.</b> Oturumlarınız ve parolalarınız bununla şifrelenir. Unutulursa kayıtlar kurtarılamaz.</p></div>
+<p>Program henüz dijital imzalı olmadığı için Windows ilk çalıştırmada uyarı gösterebilir. Dosyayı yalnızca yukarıdaki GitHub sayfasından indirin.</p>
+<h3>Taşınabilir kullanım</h3><p>Veriler normalde <code>%APPDATA%\NetcubeTerm</code> klasöründe durur. Programı USB bellekte taşımak isterseniz exe’nin yanına <code>data</code> adında boş bir klasör açın; veriler oraya yazılır.</p>
+<h3>Kaldırma</h3><p><code>NetcubeTerm.exe</code> dosyasını ve <code>%LOCALAPPDATA%\NetcubeTerm</code> klasörünü silin. <code>%APPDATA%\NetcubeTerm</code> klasörünü silerseniz kayıtlı oturumlar da kalıcı olarak silinir.</p>
+
+<h2 id="b2">2. Ana ekran</h2>
+<figure><img src="ana-ekran.png" alt="Ana ekran" style="width:118mm"><figcaption>Solda oturum ağacı, üstte araç çubuğu ve hızlı bağlan kutusu, altta program düğmeleri.</figcaption></figure>
+<table><tr><th style="width:42%">Üstteki düğmeler (soldan sağa)</th><th>Ne yapar</th></tr>
+<tr><td>MultiExec</td><td>Yazdığınızı işaretli tüm terminallere gönderir</td></tr><tr><td>Komutlar</td><td>Hazır komutlar, kendi komutlarınız ve makrolar</td></tr><tr><td>Çıktıyı kaydet</td><td>Terminal metnini ya da canlı günlüğü dosyaya yazar</td></tr><tr><td>Tek ekran, Yan yana, Dörtlü ekran</td><td>Aynı anda bir, iki ya da dört oturum gösterir</td></tr></table>
+<table><tr><th style="width:42%">Alttaki düğmeler (soldan sağa)</th><th>Ne yapar</th></tr>
+<tr><td>Oturum kayıtları</td><td>Şifreli saklanan eski terminal çıktıları</td></tr><tr><td>Metin editörü</td><td>Bilgisayardaki dosyaları düzenler</td></tr><tr><td>Araçlar</td><td>Yapılandırma yedeği, planlama ve denetim, tarayıcılar, TFTP / FTP sunucusu</td></tr><tr><td>Erişim denetimi</td><td>Açıkken cihazların durumunu ağaçta renkle gösterir</td></tr><tr><td>Yedekle ve içe aktar</td><td>Yedek alma, yedekten dönme, MobaXterm ve mRemoteNG aktarımı</td></tr><tr><td>Tema</td><td>Temalar, ayarlar ve dil</td></tr><tr><td>Kilit</td><td>Programı kilitler ya da ana parolayı değiştirir</td></tr><tr><td>Sürüm numarası</td><td>Güncelleme denetimi, kısayollar ve hakkında</td></tr></table>
+
+<h2 id="b3">3. Oturumlar ve klasörler</h2>
+<h3>Yeni oturum</h3><p><kbd>Ctrl+N</kbd> ile pencereyi açın, üstten bağlantı türünü seçin, <b>Sunucu</b> alanını doldurup <b>Kaydet</b> deyin. Bağlanmak için ağaçta oturuma çift tıklayın.</p>
+<figure><img src="yeni-oturum.png" alt="Yeni oturum penceresi" style="width:84mm"><figcaption>Alanlar seçtiğiniz bağlantı türüne göre değişir.</figcaption></figure>
+<ul><li><b>Kullanıcı adı ve parola</b> boş kalırsa bağlanırken sorulur. O pencerede <b>Bu oturuma kaydet</b> işaretliyse, sunucu kabul edince kasaya yazılır.</li><li><b>Enable parolası</b> switch yapılandırmasını yedeklerken gerekir.</li><li><b>Etiketler</b> aramada kullanılır: örneğin <code>prod, istanbul</code>.</li></ul>
+<h3>Klasörden ortak giriş</h3><p>Aynı müşterinin cihazlarında aynı kullanıcı varsa her oturuma tek tek yazmayın. Klasöre sağ tıklayıp <b>Klasör ayarları (ortak giriş, atlama sunucusu)…</b> seçin. Alttaki oturumlar, kendi alanları boşsa bu bilgileri kullanır. En yakın klasör önceliklidir.</p>
+<h3>Düzenleme</h3><p>Oturum ve klasörler sürüklenerek taşınır. Sağ tuş menüsünde <b>Düzenle</b> (<kbd>F2</kbd>), <b>Çoğalt</b>, <b>Sil</b> (<kbd>Del</kbd>) ve <b>Sık kullanılanlara ekle</b> vardır. Sık kullanılanlar ağacın en üstünde görünür.</p>
+<h3 style="break-before:page">Hızlı bağlan</h3><p>Kaydetmeden bağlanmak için sağ üstteki kutuya adresi yazıp <kbd>Enter</kbd>’a basın:</p>
+<table><tr><th style="width:42%">Yazdığınız</th><th>Sonuç</th></tr><tr><td><code>admin@10.0.0.1</code></td><td>SSH</td></tr><tr><td><code>telnet://10.0.0.1</code></td><td>Telnet; <code>sftp://</code>, <code>scp://</code>, <code>rdp://</code>, <code>vnc://</code>, <code>raw://</code> de yazılabilir</td></tr><tr><td><code>com</code> ya da <code>COM3:9600</code></td><td>Seri konsol</td></tr></table>
+<h3>Başka programdan geçiş</h3><p><b>Yedekle ve içe aktar</b> düğmesinden <b>MobaXterm’den içe aktar…</b> ya da <b>mRemoteNG’den içe aktar…</b> seçin. MobaXterm için <code>.mxtsessions</code> ya da <code>MobaXterm.ini</code>, mRemoteNG için <code>confCons.xml</code> dosyası kullanılır; mRemoteNG parolaları da gelir.</p>
+
+<h2 id="b4">4. Terminal</h2>
+<figure><img src="terminal.png" alt="Terminal" style="width:140mm"><figcaption>Durumlar ve IP adresleri kendiliğinden renklenir.</figcaption></figure>
+<h3>Kopyala ve yapıştır</h3><p>Metni fareyle seçmek kopyalar, sağ tuş yapıştırır. <kbd>Ctrl+Shift+C</kbd> ve <kbd>Ctrl+Shift+V</kbd> de çalışır.</p>
+<h3>Arama ve yazı boyutu</h3><p><kbd>Ctrl+Shift+F</kbd> terminalde arar. <kbd>Ctrl</kbd> ve fare tekerleği yazıyı büyütür, küçültür.</p>
+<h3>Bağlantı koparsa</h3><p>SSH, Telnet ve ham TCP bağlantısı kendiliğinden yeniden kurulur. <code>exit</code> ile kapattığınız oturuma karışılmaz. Elle bağlanmak için <kbd>Enter</kbd>’a basın.</p>
+<h3>Çıktıyı dosyaya alma</h3>
+<figure><img src="cikti.png" alt="Çıktıyı kaydet menüsü" style="width:135mm"></figure>
+<ul><li><b>Terminal metnini kaydet…</b> ekrandaki tüm metni o anki haliyle yazar (<kbd>Ctrl+Shift+S</kbd>).</li><li><b>Günlük dosyasına yazmaya başla…</b> bundan sonra gelen çıktıyı canlı olarak <code>.log</code> dosyasına ekler.</li></ul>
+<p>Bu iki dosya şifresizdir. Program ayrıca, oturum ayarındaki <b>Terminal çıktısını şifreli kaydet</b> seçiliyse her bağlantıyı şifreli saklar; bunları <b>Oturum kayıtları</b> düğmesinden açabilir ya da metne aktarabilirsiniz.</p>
+<h3>Seri konsol</h3><p>Oturum türünü <b>Seri</b> seçin. Port numarası otomatik bulunur; birden çok port varsa bağlanırken sorulur. Hız cihazınıza göre seçilir, switch’lerde çoğunlukla 9600’dür. Break sinyali: <kbd>Ctrl+Shift+B</kbd>.</p>
+
+<h2 id="b5">5. Birden çok cihaz ve hazır komutlar</h2>
+<h3>Yan yana ve dörtlü ekran</h3><p>Üstteki düzen düğmelerini kullanın ya da bir sekmeye sağ tıklayıp <b>Yan yana aç</b> deyin.</p>
+<h3>MultiExec</h3>
+<figure><img src="dortlu.png" alt="Dörtlü ekran ve MultiExec" style="width:76mm"><figcaption>Sarı şerit MultiExec’in açık olduğunu gösterir.</figcaption></figure>
+<p>MultiExec açıkken sekmelerde onay kutusu çıkar. Yazdığınız her tuş işaretli tüm terminallere gider. İşiniz bitince kapatın.</p>
+<h3>Hazır komutlar</h3>
+<p><b>Komutlar</b> düğmesinden bir grup, sonra komutu seçin. Cisco, Aruba CX, Huawei, Comware, FortiGate ve Linux paketlerini <b>Komutları düzenle… &gt; Hazır komutlar…</b> yolundan ekleyebilirsiniz.</p>
+<figure style="display:flex;gap:6mm;align-items:flex-start"><img src="komutlar.png" alt="Komut menüsü" style="width:66mm"><img src="vlan.png" alt="Porta VLAN ver penceresi" style="width:68mm"></figure>
+<p>Değer isteyen komutlar önce sorar ve gönderilecek satırları gösterir. Kendi komutunuzda sorulacak yeri süslü parantezle yazın: <code>interface {port}</code>, varsayılan değerle <code>{vlan=10}</code>.</p>
+<p><b>Makro kaydet</b> yazdıklarınızı kaydeder; <b>Makro kaydını bitir</b> dediğinizde komut olarak saklanır.</p>
+
+<h2 id="b6">6. Dosya aktarma, RDP ve VNC</h2>
+<h3>SFTP</h3><p>Bir SSH oturumuna sağ tıklayıp <b>SFTP ile aç</b> deyin. Çift tıklama klasörü açar ya da dosyayı indirir. <b>Yükle</b> düğmesi bilgisayarınızdan dosya gönderir.</p>
+<h3>SCP</h3><p>SFTP desteklemeyen cihazlar içindir. SCP klasör listelemez; dosyanın tam yolunu yazın, örneğin <code>flash:startup.cfg</code>. Sonra <b>Cihazdan indir…</b> ya da <b>Cihaza gönder…</b> düğmesine basın.</p>
+<h3>TFTP / FTP sunucusu</h3><p><b>Araçlar &gt; TFTP / FTP sunucusu</b> bilgisayarınızı geçici dosya sunucusu yapar; switch yazılımı yüklemek için kullanışlıdır. Paylaşılacak klasörü seçip <b>Başlat</b> deyin. Sekmeyi kapatınca sunucu da durur. TFTP’de parola yoktur, FTP parolayı şifresiz gönderir; yalnızca güvendiğiniz ağda açın.</p>
+<h3>RDP</h3><p>Uzak masaüstü sekmede açılır. Üstteki çubuktan <b>Çözünürlük</b>, <b>Ölçek</b> ve <b>Tam ekran</b> seçilir. Tam ekrandan <kbd>Ctrl+Alt+Break</kbd> ile çıkılır. Pano ve disk paylaşımı oturum ayarındadır.</p>
+<h3>VNC</h3><p>Ekranı yalnızca izlemek isterseniz oturum ayarında <b>Yalnızca izle</b> kutusunu işaretleyin.</p>
+<h3>Metin editörü</h3><p>Yapılandırma dosyalarını açıp düzenler. <b>Terminale gönder</b> seçili metni, seçim yoksa tüm dosyayı satır satır etkin terminale yollar.</p>
+
+<h2 id="b7">7. Uzak ağlara ulaşma</h2>
+<h3>Atlama sunucusu</h3><p>Cihaza doğrudan ulaşamıyor ama aynı ağdaki bir SSH sunucusuna ulaşabiliyorsanız:</p>
+<ol><li>O sunucu için bir SSH oturumu ekleyin.</li><li>Cihazın oturumunda <b>Atlama sunucusu</b> olarak bu oturumu seçin. Tüm klasör için klasör ayarlarından da seçebilirsiniz.</li></ol>
+<p>SSH, SFTP, SCP, Telnet, ham TCP, RDP ve VNC ile çalışır.</p>
+<h3>SSH tünelleri</h3><p>SSH oturumunda <b>Tüneller</b> satırındaki <b>Düzenle…</b> düğmesine basın. Tünel, oturum bağlanınca açılır ve kapanınca kapanır.</p>
+<table><tr><th style="width:20%">Tür</th><th>Ne işe yarar</th></tr><tr><td>Yerel</td><td>Bilgisayarınızdaki port, sunucunun ulaşabildiği bir hedefe gider. Örnek: 8443 portundan içerideki <code>10.0.0.5:443</code> web arayüzünü açmak</td></tr><tr><td>Uzak</td><td>Sunucudaki port, sizin ulaşabildiğiniz bir hedefe gider</td></tr><tr><td>SOCKS</td><td>Tarayıcı için vekil sunucu</td></tr></table>
+<h3>Anahtarla giriş</h3><p>Oturumda <b>Özel anahtar</b> dosyasını seçin (OpenSSH, PEM ya da PPK); anahtar kasada saklanır. Windows OpenSSH ya da Pageant kullanıyorsanız <b>SSH Agent’taki anahtarları kullan</b> kutusunu işaretleyin.</p>
+<h3>Ağ ve port tarayıcı</h3><p><b>Araçlar</b> menüsündedir. Bulunan cihazda hizmete tıklayınca bağlanır; sağ tuşla <b>Oturum olarak ekle</b> diyebilirsiniz. Yalnızca yönetme yetkiniz olan ağları tarayın.</p>
+<h3>Durum renkleri</h3><p><b>Erişim denetimi</b> açıkken yeşil hazır, sarı yavaş ya da hizmet kapalı, kırmızı bağlantı yok demektir.</p>
+
+<h2 id="b8">8. Yapılandırma yedeği</h2>
+<p>SSH ve Telnet ile bağlandığınız switch, router ve güvenlik duvarlarının yapılandırmasını saklar. Cihaza yalnızca okuma komutları gönderilir.</p>
+<ol><li><b>Araçlar &gt; Yapılandırma yedeği</b> sekmesini açın.</li><li>Cihazları seçin. <kbd>Ctrl+A</kbd> hepsini seçer.</li><li><b>Cihaz türü…</b> ile türü belirleyin: Cisco, Aruba, Huawei, Comware, FortiGate, Juniper, MikroTik ya da özel komut.</li><li><b>Seçilenleri yedekle</b> düğmesine basın.</li></ol>
+<p>Yapılandırma değişmediyse yeni sürüm eklenmez. Aynı giriş üç kez reddedilirse hesap kilitlenmesin diye işlem durur.</p>
+<h3>Ne değişti?</h3><p>Cihazı seçip <b>Geçmiş ve farklar</b> düğmesine basın. Eklenen ve silinen satırlar renkle gösterilir.</p>
+<figure><img src="fark.png" alt="Yapılandırma farkı" style="width:135mm"></figure>
+<h3>Günlük yedek</h3><p><b>Günlük yedek…</b> menüsünden cihazları ekleyin ve saati seçin. Yedek, program açıkken alınır; o saatte kapalıysa o gün ilk açılışta alınır. Değişen ya da alınamayan cihaz varsa bildirim çıkar.</p>
+
+<h2 id="b9">9. Planlama, denetim ve uygulama kılavuzu</h2>
+<p><b>Araçlar &gt; Değişiklik planlama ve denetim</b> altındadır. Bu bölüm yalnızca okur: cihaza bağlanmaz ve komut göndermez. Komutları ve açıklamalarını hazırlar; cihaza, ağdan sorumlu kişi uygular.</p>
+<h3>Bir yapılandırmayı denetleme</h3>
+<ol><li>Soldan <b>Config Denetimi</b> modülünü seçin.</li><li><b>Dosya seç</b> ile yapılandırma dosyasını ya da <b>Yedekten seç…</b> ile alınmış bir yedeği yükleyin. Üretici ve model algılanır; yanlışsa <b>Algılananı değiştir</b> deyin.</li><li>NTP, syslog, RADIUS ve izinli yönetim ağı alanlarına kendi değerlerinizi yazın.</li><li><b>Planı hazırla</b> düğmesine basın.</li></ol>
+<figure><img src="denetim.png" alt="Yapılandırma denetimi" style="width:132mm"><figcaption>ProCurve bir switch’in denetimi. Güvenlik puanı ve bulgular sağ taraftadır.</figcaption></figure>
+<h3>Değişiklik planlama</h3><p>Uygun modülü seçin, cihazları girin, isteğinizi <b>Niyet</b> kutusuna düz cümleyle yazın ve <b>Planı hazırla</b> deyin.</p>
+<table><tr><th style="width:34%">Modül</th><th>Konu</th></tr><tr><td>Routing &amp; Overlay</td><td>OSPF, BGP, statik yönlendirme, VXLAN EVPN</td></tr><tr><td>Secure Access</td><td>802.1X, MAB, RADIUS, ACL</td></tr><tr><td>Fiziksel Plan</td><td>Port, kablo, optik ve saha emri</td></tr><tr><td>Switch Hardening</td><td>Güvenlik ayarları ve hedef yapılandırma</td></tr><tr><td>Campus Builder</td><td>Core ve access switch’ler, VLAN’lar, topoloji</td></tr><tr><td>WAN / VPN</td><td>Router, DMVPN, siteler arası IPsec, GRE</td></tr></table>
+<p>Desteklenenler: Cisco IOS ve IOS-XE (Catalyst 2960-X/XR ve Catalyst 1000 dahil), Aruba CX, ProCurve / ArubaOS-Switch (2530–5400R) ve Huawei VRP. Her modül her modelde kullanılamaz; cihazın desteklemediği işlerde komut yerine açıklama çıkar.</p>
+<h3>Uygulama kılavuzu</h3>
+<figure><img src="uygulama-kilavuzu.png" alt="Uygulama kılavuzu" style="width:150mm"></figure>
+<p>Sonuçta ilk açılan <b>Kılavuz</b> sekmesi; hazırlık listesini, doldurulacak değerleri, her adımın açıklamasını ve komutlarını, doğrulamayı ve geri dönüşü içerir.</p>
+<ul><li><b>Kılavuzu indir (HTML)</b> tek dosya verir. Müşterinize gönderebilir ya da yazdırabilirsiniz.</li><li><b>Lab paketi (ZIP)</b> kılavuzla birlikte cihaz başına komut, doğrulama ve geri dönüş dosyalarını içerir.</li></ul>
+<div class="not"><p><b>Çıktılar taslaktır.</b> Komutlar üretici belgelerine göre hazırlanır ama her model ve sürümde denenmemiştir. <code>&lt;…&gt;</code> alanlarını doldurun, kendi cihazınız için doğrulayın, önce yedek alın. İndirilen dosyalar şifresizdir.</p></div>
+
+<h2 id="b10">10. Güvenlik, yedek ve ayarlar</h2>
+<h3>Kilit</h3>
+<figure><img src="kilit.png" alt="Kilit ekranı" style="width:38mm"></figure>
+<p><kbd>Ctrl+Shift+L</kbd> hemen kilitler. Boşta kalınca ve Windows kilitlenince kilitlenmesi ayarlardan seçilir. Kilitliyken bağlantılar sürer.</p>
+<h3>Sunucu anahtarı uyarısı</h3><p>SSH sunucusunun anahtarı ilk bağlantıda onaylatılır. Sonradan değişirse uyarı çıkar. Cihazı siz değiştirmediyseniz ya da sıfırlamadıysanız onaylamadan önce nedenini araştırın.</p>
+<h3>Oturumları yedekleme</h3><p>Her gün otomatik yedek alınır ve son 10 tanesi saklanır, ama aynı diskte durur. Ara sıra <b>Yedekle ve içe aktar &gt; Yedek al…</b> ile başka bir diske de kopyalayın.</p>
+<p><b>Yedekten dön…</b> dosyayı ve yedeğin alındığı günkü ana parolayı ister. Sonra iki seçenek vardır:</p>
+<ul><li><b>Ayrı klasöre ekle:</b> mevcut oturumlarınız durur, yedektekiler yeni klasöre gelir.</li><li><b>Yerine koy:</b> mevcut oturumların yerini yedektekiler alır. Öncesinde bugünkü durumun yedeği alınır.</li></ul>
+<h3>Ayarlar</h3><p><b>Tema</b> düğmesinden tema ve dil seçilir; dil değişikliği program yeniden açılınca geçerli olur. Aynı menüdeki <b>Ayarlar</b> şunları içerir:</p>
+<figure><img src="ayarlar.png" alt="Ayarlar penceresi" style="width:44mm"></figure>
+<h3>Güncelleme</h3><p>Sol alttaki sürüm numarasına tıklayıp <b>Yeni sürüm var mı?</b> deyin. Program indirme sayfasını açar, kendisi kurmaz. Güncellemek için programı kapatın ve eski exe’nin yerine yenisini koyun; verileriniz durur.</p>
+
+<h2 id="b11">11. Kısayollar ve sık sorunlar</h2>
+<table><tr><th style="width:50%">İşlem</th><th>Kısayol</th></tr><tr><td>Yeni oturum</td><td><kbd>Ctrl+N</kbd></td></tr><tr><td>Kopyala / yapıştır</td><td>Fareyle seç / sağ tuş</td></tr><tr><td>Terminalde ara</td><td><kbd>Ctrl+Shift+F</kbd></td></tr><tr><td>Terminal metnini kaydet</td><td><kbd>Ctrl+Shift+S</kbd></td></tr><tr><td>İlk dokuz komutu gönder</td><td><kbd>Ctrl+Shift+1</kbd> … <kbd>9</kbd></td></tr><tr><td>Yazı boyutu</td><td><kbd>Ctrl</kbd> + fare tekerleği</td></tr><tr><td>Terminaldeki bağlantıyı aç</td><td><kbd>Ctrl</kbd> + tıklama</td></tr><tr><td>Break sinyali (seri, Telnet)</td><td><kbd>Ctrl+Shift+B</kbd></td></tr><tr><td>Şimdi kilitle</td><td><kbd>Ctrl+Shift+L</kbd></td></tr><tr><td>Sekme değiştir / kapat (odak terminalde değilken)</td><td><kbd>Ctrl+Tab</kbd> / <kbd>Ctrl+F4</kbd></td></tr><tr><td>RDP tam ekrandan çık</td><td><kbd>Ctrl+Alt+Break</kbd></td></tr></table>
+<h3>Sık karşılaşılan durumlar</h3>
+<table><tr><th style="width:38%">Durum</th><th>Ne yapmalı</th></tr>
+<tr><td>Terminal açılmıyor</td><td>Microsoft’un sitesinden Edge WebView2 Runtime’ı kurun</td></tr>
+<tr><td>Seri port bulunamadı</td><td>Konsol kablosunu ve sürücüsünü denetleyin. Bluetooth portu için oturum ayarında portu elle seçin</td></tr>
+<tr><td>Yedekte “Cihaz türü seçilmemiş”</td><td>Listede cihazı seçip <b>Cihaz türü…</b> düğmesinden türünü belirleyin</td></tr>
+<tr><td>Switch yedeği alınamıyor</td><td>Kullanıcı yetkili moda doğrudan geçmiyorsa oturuma <b>Enable parolası</b> yazın</td></tr>
+<tr><td>Cihaza ulaşılamıyor</td><td>Adresi ve portu <b>Port tarayıcı</b> ile sınayın; cihaz başka ağdaysa atlama sunucusu kullanın</td></tr></table>
+<h3>Yardım</h3><p>Hata ve önerilerinizi <a href="https://github.com/eesen77/netcube-terminal/issues">github.com/eesen77/netcube-terminal/issues</a> adresine yazabilirsiniz. Orası herkese açıktır; parola, gerçek adres ve yapılandırma paylaşmayın.</p>
+</body></html>

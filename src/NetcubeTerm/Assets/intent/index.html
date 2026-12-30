@@ -50,7 +50,7 @@
               <span class="vendor-dot cisco"></span>
             </div>
             <div class="form-grid">
-              <label>Üretici<select class="vendor"><option value="cisco">Cisco</option><option value="aruba">Aruba</option><option value="huawei">Huawei</option></select></label>
+              <label>Üretici<select class="vendor"><option value="cisco">Cisco</option><option value="aruba">Aruba</option><option value="huawei">Huawei</option><option value="procurve">ProCurve / ArubaOS-Switch</option></select></label>
               <label>Model<select class="model"></select></label>
               <label>İşletim sistemi<input class="os" value="IOS-XE" placeholder="örn. IOS-XE"></label>
               <label>Sürüm<input class="version" value="17.12" placeholder="örn. 17.12"></label>
@@ -74,7 +74,7 @@
               <span class="vendor-dot aruba"></span>
             </div>
             <div class="form-grid">
-              <label>Üretici<select class="vendor"><option value="aruba">Aruba</option><option value="cisco">Cisco</option><option value="huawei">Huawei</option></select></label>
+              <label>Üretici<select class="vendor"><option value="aruba">Aruba</option><option value="cisco">Cisco</option><option value="huawei">Huawei</option><option value="procurve">ProCurve / ArubaOS-Switch</option></select></label>
               <label>Model<select class="model"></select></label>
               <label>İşletim sistemi<input class="os" value="AOS-CX" placeholder="örn. AOS-CX"></label>
               <label>Sürüm<input class="version" value="10.13" placeholder="örn. 10.13"></label>
@@ -186,6 +186,7 @@
             <label>Cisco IOS-XE / NX-OS<textarea id="goldenCisco" rows="4" placeholder="ntp server 10.0.0.1&#10;logging host 10.0.0.2&#10;banner motd ^Authorized use only^"></textarea></label>
             <label>Aruba AOS-CX<textarea id="goldenAruba" rows="4" placeholder="ntp server 10.0.0.1&#10;logging 10.0.0.2"></textarea></label>
             <label>Huawei VRP<textarea id="goldenHuawei" rows="4" placeholder="ntp-service unicast-server 10.0.0.1&#10;info-center loghost 10.0.0.2"></textarea></label>
+            <label>ProCurve / ArubaOS-Switch<textarea id="goldenProcurve" rows="4" placeholder="ntp server 10.0.0.1 iburst&#10;logging 10.0.0.2"></textarea></label>
             <label>Hostname şablonu<input id="namingPattern" placeholder="{site}-{role}-{nn}   örn. IST-CORE-01"><span class="hint-line">Kullanılabilir: {site} {role} {nn} {n}. Boş bırakırsanız CORE-01 gibi varsayılan adlar kullanılır; elle yazdığınız hostname'ler değişmez.</span></label>
             <label>Site kodu<input id="namingSite" placeholder="IST"></label>
           </div>
@@ -272,7 +273,8 @@
             </div>
           </div>
           <nav class="output-nav" aria-label="Çıktı bölümleri">
-            <button type="button" class="active" data-panel="delta">Delta config</button>
+            <button type="button" class="active" data-panel="guide">Kılavuz</button>
+            <button type="button" data-panel="delta">Delta config</button>
             <button type="button" data-panel="verify">Doğrulama</button>
             <button type="button" data-panel="rollback">Rollback</button>
             <button type="button" data-panel="analysis">Analiz</button>
@@ -283,8 +285,9 @@
             <button type="button" class="hardening-only" data-panel="full" hidden>Tam hedef config</button>
             <button type="button" class="hardening-only" data-panel="audit" hidden>Hardening raporu</button>
           </nav>
-          <div class="code-toolbar"><span id="codeLabel">CISCO IOS-XE · DELTA</span><span class="diff-toggle" id="diffToggle" hidden><button type="button" data-diffview="side">Yan yana</button><button type="button" data-diffview="unified">Birleşik</button></span><span class="code-actions"><button id="labExportButton" type="button">Lab paketi (ZIP)</button><button id="copyButton" type="button">Kopyala</button></span></div>
-          <pre><code id="codeOutput"></code></pre>
+          <div class="code-toolbar"><span id="codeLabel">CISCO IOS-XE · DELTA</span><span class="diff-toggle" id="diffToggle" hidden><button type="button" data-diffview="side">Yan yana</button><button type="button" data-diffview="unified">Birleşik</button></span><span class="code-actions"><button id="guideButton" type="button">Kılavuzu indir (HTML)</button><button id="labExportButton" type="button">Lab paketi (ZIP)</button><button id="copyButton" type="button">Kopyala</button></span></div>
+          <div id="guideOutput" class="guide"></div>
+          <pre hidden><code id="codeOutput"></code></pre>
           <div class="apply-order">
             <span>Uygulama sırası</span>
             <ol id="applyOrder"></ol>
@@ -301,6 +304,8 @@
   <script src="devices.js"></script>
   <script src="parser.js"></script>
   <script src="fabric.js"></script>
+  <script src="procurve.js"></script>
+  <script src="guide.js"></script>
   <script src="audit.js"></script>
   <script src="changemgmt.js"></script>
   <script src="app.js"></script>

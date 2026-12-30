@@ -5,7 +5,7 @@ const state = {
   module: 'routing',
   configs: { a: '', b: '' },
   outputDevice: 'a',
-  outputPanel: 'delta',
+  outputPanel: 'guide',
   solution: 'vxlan',
   plan: null,
   forced: null,
@@ -86,7 +86,7 @@ function deviceInfo(id) {
   };
 }
 
-function vendorName(v) { return ({ cisco: 'Cisco', aruba: 'Aruba', huawei: 'Huawei' })[v] || v; }
+function vendorName(v) { return ({ cisco: 'Cisco', aruba: 'Aruba', huawei: 'Huawei', procurve: 'ProCurve' })[v] || v; }
 
 function setMode(mode) {
   state.mode = mode;
@@ -104,7 +104,7 @@ function setModule(module) {
   state.ws = wsTarget;
   if (!restoringJob && module !== prevModule) clearResults();
   state.module = module; state.forced = null;
-  state.outputPanel = module === 'audit' ? 'audit' : 'delta';
+  state.outputPanel = 'guide';
   state.outputDevice = 'a';
   $$('.module-picker button').forEach(b => b.classList.toggle('active', b.dataset.module === module));
   $('#securityContext').hidden = module !== 'security';
@@ -155,7 +155,7 @@ function sampleConfig(vendor, side) {
     aruba: `hostname ${host}\ninterface loopback 0\n ip address ${lo}/32\n!\nrouter ospf 10\n router-id ${lo}\n area 0.0.0.0\n!\nvlan 10\n name USERS\n!`,
     huawei: `sysname ${host}\n#\ninterface LoopBack0\n ip address ${lo} 255.255.255.255\n#\nospf 10 router-id ${lo}\n area 0.0.0.0\n  network 10.255.0.0 0.0.0.255\n#\nvlan batch 10\n#`
   };
-  return configs[vendor];
+  return vendor === 'procurve' ? window.NETCUBE_PROCURVE.sample(host, lo) : configs[vendor];
 }
 
 function detectIntent(text) {
@@ -177,10 +177,10 @@ function detectIntent(text) {
 function inputValue(id, fallback='') { return document.getElementById(id)?.value.trim() || fallback; }
 function ipOnly(cidr) { return cidr.split('/')[0]; }
 function maskFor(cidr) {
-  const p=Number(cidr.split('/')[1]||24); const n=p===24?'255.255.255.0':p===16?'255.255.0.0':p===30?'255.255.255.252':'255.255.255.0'; return n;
+  return netInfo(cidr).mask;
 }
 function adminAclParts(cidr) {
-  const ip=ipOnly(cidr), p=Number(cidr.split('/')[1]||24); return {ip,wildcard:p===24?'0.0.0.255':p===16?'0.0.255.255':'0.0.0.255'};
+  const n=netInfo(cidr); return {ip:n.net,wildcard:n.wildcard};
 }
 
 function hardeningAudit(info) {
@@ -203,18 +203,19 @@ function hardeningConfig(vendor, side) {
   const ntps=inputValue('ntpServers','10.10.20.10, 10.10.20.11').split(',').map(x=>x.trim());
   const syslog=inputValue('syslogServer','10.10.30.20');
   const configs={
-    cisco:`! NETCUBE INTENT — CISCO IOS-XE HARDENING BASELINE\nhostname ${hostname}\nno ip http server\nno ip http secure-server\nservice timestamps debug datetime msec localtime show-timezone\nservice timestamps log datetime msec localtime show-timezone\nservice password-encryption\nlogin block-for 120 attempts 3 within 60\nlogin on-failure log\nlogin on-success log\nip domain-name corp.local\nip ssh version 2\nip ssh time-out 30\nip ssh authentication-retries 3\n!\naaa new-model\nusername breakglass privilege 15 secret <LOCAL_BREAKGLASS_SECRET_FROM_VAULT>\n!\nip access-list standard MGMT_ACCESS\n permit ${admin.ip} ${admin.wildcard}\n deny any log\n!\nvlan ${vlan}\n name MANAGEMENT\ninterface Vlan${vlan}\n description MANAGEMENT_SVI\n ip address ${ipOnly(mgmt)} ${maskFor(mgmt)}\n no shutdown\nip default-gateway ${gateway}\n!\nspanning-tree mode rapid-pvst\nspanning-tree portfast default\nspanning-tree portfast bpduguard default\nvtp mode transparent\n!\nip dhcp snooping\nno ip dhcp snooping information option\n!\nntp server ${ntps[0]} prefer\nntp server ${ntps[1]||ntps[0]}\nlogging host ${syslog}\nlogging trap warnings\nlogging buffered 32768 warnings\n!\nsnmp-server view NMS-VIEW iso included\nsnmp-server group NMS-GROUP v3 priv read NMS-VIEW access MGMT_ACCESS\nsnmp-server user <SNMPV3_USER> NMS-GROUP v3 auth sha <AUTH_FROM_VAULT> priv aes 256 <PRIV_FROM_VAULT>\n!\nline console 0\n exec-timeout 10 0\n logging synchronous\n login local\nline vty 0 15\n access-class MGMT_ACCESS in\n exec-timeout 10 0\n transport input ssh\n login local\n!\nbanner motd ^CUnauthorized access is prohibited and logged.^C\nend`,
-    aruba:`! NETCUBE INTENT — ARUBA AOS-CX HARDENING BASELINE\nhostname ${hostname}\nno telnet-server\nssh server vrf default\nuser breakglass group administrators password ciphertext <LOCAL_SECRET_FROM_VAULT>\n!\nvlan ${vlan}\n name MANAGEMENT\ninterface vlan ${vlan}\n ip address ${mgmt}\n no shutdown\nip route 0.0.0.0/0 ${gateway}\n!\naccess-list ip MGMT_ACCESS\n 10 permit any ${admin.ip}/${inputValue('adminNetwork','10.10.10.0/24').split('/')[1]||24} any\n 20 deny any any log\n!\nspanning-tree\nspanning-tree bpdu-guard\n!\ndhcp-snooping\n!\nntp server ${ntps[0]} iburst prefer\nntp server ${ntps[1]||ntps[0]} iburst\nlogging ${syslog}\nlogging severity warning\n!\nsnmpv3 user <SNMPV3_USER> auth sha auth-pass plaintext <AUTH_FROM_VAULT> priv aes priv-pass plaintext <PRIV_FROM_VAULT>\n!\nbanner motd ^Unauthorized access is prohibited and logged.^`,
-    huawei:`# NETCUBE INTENT — HUAWEI VRP HARDENING BASELINE\nsysname ${hostname}\nundo telnet server enable\nstelnet server enable\nssh server-source all-interface\nssh server authentication-type password\n#\naaa\n local-user breakglass password irreversible-cipher <LOCAL_SECRET_FROM_VAULT>\n local-user breakglass privilege level 15\n local-user breakglass service-type ssh\nquit\n#\nacl number 2000\n rule 5 permit source ${admin.ip} ${admin.wildcard}\n rule 100 deny\nquit\n#\nvlan ${vlan}\n description MANAGEMENT\nquit\ninterface Vlanif${vlan}\n ip address ${ipOnly(mgmt)} ${maskFor(mgmt)}\nquit\nip route-static 0.0.0.0 0.0.0.0 ${gateway}\n#\nstp enable\nstp bpdu-protection\ndhcp snooping enable\n#\nntp-service unicast-server ${ntps[0]} preferred\nntp-service unicast-server ${ntps[1]||ntps[0]}\ninfo-center loghost ${syslog}\n#\nsnmp-agent\nsnmp-agent sys-info version v3\nsnmp-agent group v3 NMS privacy read-view iso-view acl 2000\nsnmp-agent usm-user v3 <SNMPV3_USER> group NMS\n#\nuser-interface vty 0 4\n acl 2000 inbound\n authentication-mode aaa\n protocol inbound ssh\n idle-timeout 10 0\nquit\nheader login information ^Unauthorized access is prohibited and logged.^\nreturn`
+    cisco:`! NETCUBE TERM — CISCO ${info.os === 'IOS' ? 'IOS' : 'IOS-XE'} HARDENING BASELINE\nhostname ${hostname}\nno ip http server\nno ip http secure-server\nservice timestamps debug datetime msec localtime show-timezone\nservice timestamps log datetime msec localtime show-timezone\nservice password-encryption\nlogin block-for 120 attempts 3 within 60\nlogin on-failure log\nlogin on-success log\nip domain-name corp.local\n! SSH anahtarı yoksa önce "crypto key generate rsa modulus 2048" çalıştırın\nip ssh version 2\nip ssh time-out 30\nip ssh authentication-retries 3\n!\naaa new-model\nusername breakglass privilege 15 secret <LOCAL_BREAKGLASS_SECRET_FROM_VAULT>\n!\nip access-list standard MGMT_ACCESS\n permit ${admin.ip} ${admin.wildcard}\n deny any log\n!\nvlan ${vlan}\n name MANAGEMENT\ninterface Vlan${vlan}\n description MANAGEMENT_SVI\n ip address ${ipOnly(mgmt)} ${maskFor(mgmt)}\n no shutdown\nip default-gateway ${gateway}\n!\nspanning-tree mode rapid-pvst\nspanning-tree portfast default\nspanning-tree portfast bpduguard default\nvtp mode transparent\n!\nip dhcp snooping\nno ip dhcp snooping information option\n!\nntp server ${ntps[0]} prefer\nntp server ${ntps[1]||ntps[0]}\nlogging host ${syslog}\nlogging trap warnings\nlogging buffered 32768 warnings\n!\nsnmp-server view NMS-VIEW iso included\nsnmp-server group NMS-GROUP v3 priv read NMS-VIEW access MGMT_ACCESS\nsnmp-server user <SNMPV3_USER> NMS-GROUP v3 auth sha <AUTH_FROM_VAULT> priv aes 256 <PRIV_FROM_VAULT>\n!\nline console 0\n exec-timeout 10 0\n logging synchronous\n login local\nline vty 0 15\n access-class MGMT_ACCESS in\n exec-timeout 10 0\n transport input ssh\n login local\n!\nbanner motd ^CUnauthorized access is prohibited and logged.^C\nend`,
+    aruba:`! NETCUBE TERM — ARUBA AOS-CX HARDENING BASELINE\nhostname ${hostname}\nno telnet-server\nssh server vrf default\nuser breakglass group administrators password ciphertext <LOCAL_SECRET_FROM_VAULT>\n!\nvlan ${vlan}\n name MANAGEMENT\ninterface vlan ${vlan}\n ip address ${mgmt}\n no shutdown\nip route 0.0.0.0/0 ${gateway}\n!\naccess-list ip MGMT_ACCESS\n 10 permit any ${admin.ip}/${inputValue('adminNetwork','10.10.10.0/24').split('/')[1]||24} any\n 20 deny any any log\n!\nspanning-tree\nspanning-tree bpdu-guard\n!\ndhcp-snooping\n!\nntp server ${ntps[0]} iburst prefer\nntp server ${ntps[1]||ntps[0]} iburst\nlogging ${syslog}\nlogging severity warning\n!\nsnmpv3 user <SNMPV3_USER> auth sha auth-pass plaintext <AUTH_FROM_VAULT> priv aes priv-pass plaintext <PRIV_FROM_VAULT>\n!\nbanner motd ^Unauthorized access is prohibited and logged.^`,
+    huawei:`# NETCUBE TERM — HUAWEI VRP HARDENING BASELINE\nsysname ${hostname}\nundo telnet server enable\nstelnet server enable\nssh server-source all-interface\nssh server authentication-type password\n#\naaa\n local-user breakglass password irreversible-cipher <LOCAL_SECRET_FROM_VAULT>\n local-user breakglass privilege level 15\n local-user breakglass service-type ssh\nquit\n#\nacl number 2000\n rule 5 permit source ${admin.ip} ${admin.wildcard}\n rule 100 deny\nquit\n#\nvlan ${vlan}\n description MANAGEMENT\nquit\ninterface Vlanif${vlan}\n ip address ${ipOnly(mgmt)} ${maskFor(mgmt)}\nquit\nip route-static 0.0.0.0 0.0.0.0 ${gateway}\n#\nstp enable\nstp bpdu-protection\ndhcp snooping enable\n#\nntp-service unicast-server ${ntps[0]} preferred\nntp-service unicast-server ${ntps[1]||ntps[0]}\ninfo-center loghost ${syslog}\n#\nsnmp-agent\nsnmp-agent sys-info version v3\nsnmp-agent group v3 NMS privacy read-view iso-view acl 2000\nsnmp-agent usm-user v3 <SNMPV3_USER> group NMS\n#\nuser-interface vty 0 4\n acl 2000 inbound\n authentication-mode aaa\n protocol inbound ssh\n idle-timeout 10 0\nquit\nheader login information ^Unauthorized access is prohibited and logged.^\nreturn`
   };
+  configs.procurve = window.NETCUBE_PROCURVE.hardening({ hostname, vlan, mgmt, gateway, ntp: ntps, syslog, adminIp: admin.ip, adminMask: maskFor(inputValue('adminNetwork','10.10.10.0/24')) });
   let full=configs[vendor];
   if (/tacacs/i.test(($('#intentInput') || {}).value || '')) full = appendTacacs(vendor, full);
   if (vendor === 'huawei') full = insertBeforeEnd(full, huaweiHardExtras());
   return {
-    delta: state.mode==='new'?full:`! CANLI SİSTEM DELTA ÖNERİSİ\n! Aşağıdaki hedef baseline, mevcut config ile satır/satır birleştirilmeden uygulanmamalıdır.\n\n${full}`,
+    delta: state.mode==='new'?full:`! CANLI SİSTEM DELTA ÖNERİSİ\n! Aşağıdaki hedef baseline, mevcut config ile satır/satır birleştirilmeden uygulanmamalıdır.\n\n`.replace(/^!/gm, { huawei: '#', procurve: ';' }[vendor] || '!') + full,
     full,
     audit: hardeningAudit(info),
-    verify: vendor==='cisco'?`show running-config | section aaa|line vty|snmp|logging|ntp\nshow ip ssh\nshow login\nshow access-lists MGMT_ACCESS\nshow spanning-tree summary\nshow ip dhcp snooping`:
+    verify: vendor==='procurve' ? window.NETCUBE_PROCURVE.hardeningVerify : vendor==='cisco'?`show running-config | section aaa|line vty|snmp|logging|ntp\nshow ip ssh\nshow login\nshow access-lists MGMT_ACCESS\nshow spanning-tree summary\nshow ip dhcp snooping`:
       vendor==='aruba'?`show running-config\nshow ssh server\nshow access-list MGMT_ACCESS\nshow ntp status\nshow logging\nshow spanning-tree\nshow dhcp-snooping`:
       `display current-configuration\ndisplay ssh server status\ndisplay acl 2000\ndisplay ntp-service status\ndisplay logbuffer\ndisplay stp brief\ndisplay dhcp snooping`,
     rollback:`ROLLBACK PRENSİBİ\n\nBu hardening paketi çok sayıda yönetim ve güvenlik alanını değiştirir.\nGüvenli rollback, yüklenen orijinal config snapshot'ının geri yüklenmesidir.\n\n1. Aktif konsol/OOB erişimini koruyun.\n2. Mevcut config'i startup-config ve harici depoya yedekleyin.\n3. AAA ve management ACL değişikliklerini ayrı commit/adımda uygulayın.\n4. Yönetim erişimi kaybolursa orijinal snapshot'ı geri yükleyin.\n\nSnapshot fingerprint: ${info.config?simpleHash(info.config):'YENİ-KURULUM'}`
@@ -253,7 +254,8 @@ function netInfo(cidr) {
 const VIRT_NAME = { svl: 'StackWise Virtual (VSS)', vpc: 'vPC', vsx: 'VSX', css: 'CSS', istack: 'iStack', mlag: 'M-LAG' };
 function campusIsNxos(d) { return d.vendor === 'cisco' && /^NdK|^N9K|nexus/i.test(d.model); }
 function campusStackable(v, model) {
-  if (v === 'cisco') return /^C9[23]/i.test(model) && !/^N/i.test(model);
+  if (v === 'procurve') return window.NETCUBE_PROCURVE.stackable(model);
+  if (v === 'cisco') return /^C9[23]/i.test(model) || /2960XR?-.*-[LI]$/i.test(model) && !/-LL$/i.test(model);
   if (v === 'aruba') return /CX\s*6[23]/i.test(model);
   if (v === 'huawei') return /S5735|S5731|S5732|S6730/i.test(model);
   return false;
@@ -273,8 +275,12 @@ function campusFhrpFor(vendor, want) {
   return { kind: want };
 }
 
-function campusPortName(vendor, kind, n, chassis, nxos) {
+function isClassicIos(vendor, model) { return vendor === 'cisco' && ((findDevice(vendor, model) || {}).os === 'IOS' || /2960|C1000|3560|3750/i.test(model)); }
+function campusOs(vendor, model) { return (findDevice(vendor, model) || {}).os || (isClassicIos(vendor, model) ? 'IOS' : OS_BY_VENDOR[vendor]); }
+function campusPortName(vendor, kind, n, chassis, nxos, d) {
   const ch = chassis || 1;
+  if (vendor === 'procurve') return kind === 'up' ? window.NETCUBE_PROCURVE.uplink(d, n) : window.NETCUBE_PROCURVE.down(d.model, n);
+  if (kind === 'up' && isClassicIos(vendor, d.model)) return (((findDevice(vendor, d.model) || {}).uplinks || [])[(n.slot || 1) - 1] || `GigabitEthernet1/0/${d.ports + (n.slot || 1)}`).replace('1/0/', `${n.mem || 1}/0/`);
   if (vendor === 'cisco' && nxos) return `Ethernet1/${typeof n === 'object' ? (n.slot || 1) : n}`;
   if (vendor === 'cisco') return kind === 'up' ? `TenGigabitEthernet${n.mem || 1}/1/${n.slot || n}` : `TenGigabitEthernet${ch}/0/${n}`;
   if (vendor === 'aruba') return kind === 'up' ? `${n.mem || 1}/1/${48 + (n.slot || n)}` : `1/1/${n}`;
@@ -287,8 +293,9 @@ function campusInterPairPorts(d, chassis) {
   if (d.vendor === 'aruba') return ['1/1/44', '1/1/45'];
   return [`XGigabitEthernet${chassis ? ch : 0}/0/44`, `XGigabitEthernet${chassis ? ch : 0}/0/45`];
 }
-function campusInterPorts(vendor, chassis, nxos) {
+function campusInterPorts(vendor, chassis, nxos, model) {
   const ch = chassis || 1;
+  if (vendor === 'procurve') return window.NETCUBE_PROCURVE.inter(model);
   if (vendor === 'cisco' && nxos) return ['Ethernet1/47', 'Ethernet1/48'];
   if (vendor === 'cisco') return [`TenGigabitEthernet${ch}/0/47`, `TenGigabitEthernet${ch}/0/48`];
   if (vendor === 'aruba') return ['1/1/47', '1/1/48'];
@@ -388,7 +395,7 @@ function campusInventory() {
     let mgmt = managementAddress(role === 'core' ? idx + 2 : 20 + idx); let mgmtTyped = false;
     const typed = (r.mgmt || '').trim();
     if (typed) { const ip = typed.split('/')[0]; if (campusIsIp(ip)) { mgmt = `${ip}/${managementAddress(1).split('/')[1] || '24'}`; mgmtTyped = true; } else notes.push(`${hostname}: yönetim IP '${typed}' geçersiz; otomatik adres kullanıldı.`); }
-    return { id: r.id, role, idx, vendor: r.vendor, model, hostname, hostTyped: Boolean(hostTyped), mgmt, mgmtTyped, ports: Number(r.ports) || 48, os: campusIsNxos({ vendor: r.vendor, model }) ? 'NX-OS' : OS_BY_VENDOR[r.vendor], version: 'Profil tabanlı', config: '' };
+    return { id: r.id, role, idx, vendor: r.vendor, model, hostname, hostTyped: Boolean(hostTyped), mgmt, mgmtTyped, ports: Number(r.ports) || 48, os: campusIsNxos({ vendor: r.vendor, model }) ? 'NX-OS' : campusOs(r.vendor, model), version: 'Profil tabanlı', config: '' };
   };
   const cores = rows.filter(r => r.role === 'core').map((r, i) => mk(r, i));
   const accPhys = rows.filter(r => r.role !== 'core').map((r, i) => mk(r, i));
@@ -453,10 +460,10 @@ function campusInventory() {
     const m = a.members.length;
     if (virt) {
       const targets = dual ? [aggPair.a, aggPair.b] : [aggPair.a];
-      for (let mi = 1; mi <= m; mi++) targets.forEach((c, ti) => { used[c.id]++; links.push({ access: a, core: c, u: ti, mem: mi, lag: k + 1, aPort: campusPortName(a.vendor, 'up', { mem: mi, slot: ti + 1 }), cPort: campusPortName(c.vendor, 'down', used[c.id], chassisOf(c) || 1, campusIsNxos(c)) }); });
+      for (let mi = 1; mi <= m; mi++) targets.forEach((c, ti) => { used[c.id]++; links.push({ access: a, core: c, u: ti, mem: mi, lag: k + 1, aPort: campusPortName(a.vendor, 'up', { mem: mi, slot: ti + 1 }, 1, false, a), cPort: campusPortName(c.vendor, 'down', used[c.id], chassisOf(c) || 1, campusIsNxos(c), c) }); });
     } else {
       const targets = dual ? [cores[k % cores.length], cores[(k + 1) % cores.length]] : [cores[k % cores.length]];
-      targets.forEach((c, u) => { const mi = Math.min(u + 1, m); used[c.id]++; links.push({ access: a, core: c, u, mem: mi, lag: null, aPort: campusPortName(a.vendor, 'up', { mem: mi, slot: m === 1 ? u + 1 : 1 }), cPort: campusPortName(c.vendor, 'down', used[c.id], 1, campusIsNxos(c)) }); });
+      targets.forEach((c, u) => { const mi = Math.min(u + 1, m); used[c.id]++; links.push({ access: a, core: c, u, mem: mi, lag: null, aPort: campusPortName(a.vendor, 'up', { mem: mi, slot: m === 1 ? u + 1 : 1 }, 1, false, a), cPort: campusPortName(c.vendor, 'down', used[c.id], 1, campusIsNxos(c), c) }); });
     }
   });
   // iki çift arası çift taraflı LAG (4 fiziksel bağlantı)
@@ -538,7 +545,7 @@ function campusCiscoDevice(d, inv) {
   const protectedIds = inv.vlans.filter(v => !isManagementVlan(v)).map(v => v.id); const protectedVlans = protectedIds.join(',');
   const vlanDefs = inv.vlans.map(v => `vlan ${v.id}\n name ${v.name}`).join('\n');
   const admin = adminAclParts(inputValue('adminNetwork', '10.10.10.0/24')); const radius = campusRadius();
-  const base = ['ip domain-name corp.local', 'ip ssh version 2', 'spanning-tree mode rapid-pvst'];
+  const base = ['ip domain-name corp.local', '! SSH anahtarı yoksa önce "crypto key generate rsa modulus 2048" çalıştırın', 'ip ssh version 2', 'spanning-tree mode rapid-pvst'];
   const hard = f.hardening ? ['service timestamps log datetime msec localtime show-timezone', 'service password-encryption', 'no ip http server', 'no ip http secure-server', 'username breakglass privilege 15 secret <LOCAL_SECRET_FROM_VAULT>', 'ip access-list standard MGMT_ACCESS', ` permit ${admin.ip} ${admin.wildcard}`, ' deny any log', 'ntp server 10.10.20.10 prefer', 'logging host 10.10.30.20', 'logging trap warnings', 'snmp-server group NMS v3 priv access MGMT_ACCESS', 'snmp-server user <SNMPV3_USER> NMS v3 auth sha <AUTH_FROM_VAULT> priv aes 256 <PRIV_FROM_VAULT>', 'line vty 0 15', ' access-class MGMT_ACCESS in', ' transport input ssh', ' login local', ' exec-timeout 10 0'] : ['line vty 0 15', ' transport input ssh', ' login local'];
   const aaa = f.hardening || f.dot1x || f.tacacs ? ['aaa new-model', ...(f.tacacs ? tacacsLines('cisco', radius) : [])] : [];
   const common = (f.tacacs ? [...base, ...(f.hardening ? ['spanning-tree portfast bpduguard default'] : []), ...aaa, ...hard].join('\n').replace(' login local', ' login authentication VTY_AUTH\n authorization exec VTY_AUTH\n authorization commands 15 VTY_AUTH') : [...base, ...(f.hardening ? ['spanning-tree portfast bpduguard default'] : []), ...aaa, ...hard].join('\n'));
@@ -588,7 +595,7 @@ function campusCiscoDevice(d, inv) {
   const dotGlobal = f.dot1x ? ['dot1x system-auth-control', 'aaa authentication dot1x default group radius', 'aaa authorization network default group radius', 'aaa accounting dot1x default start-stop group radius', ...radius.flatMap((ip, i) => [`radius server NAC-${i + 1}`, ` address ipv4 ${ip} auth-port 1812 acct-port 1813`, ' key <RADIUS_SECRET>']), 'radius-server dead-criteria time 5 tries 3', 'aaa server radius dynamic-author', ` client ${radius[0] || '<RADIUS_IP>'} server-key <COA_KEY>`] : [];
   const dotPort = f.dot1x ? [' authentication port-control auto', ' dot1x pae authenticator', ' mab', ' authentication order dot1x mab', ' authentication priority dot1x mab', ' authentication host-mode multi-domain', ' authentication periodic', ' authentication timer reauthenticate server', ' authentication event server dead action authorize vlan <CRITICAL_VLAN>'] : [];
   const portProt = f.l2sec ? [' ip verify source', ' spanning-tree portfast', ' spanning-tree bpduguard enable'] : [' spanning-tree portfast'];
-  const stackLines = d.stack > 1 ? ['! StackWise stack: kabloları bağlayıp switch numaralarını/önceliklerini doğrulayın', ...d.members.flatMap((m, i) => [`switch ${i + 1} provision ${m.model.toLowerCase()}`, `switch ${i + 1} priority ${15 - i}`])] : [];
+  const stackLines = d.stack > 1 ? [isClassicIos('cisco', d.model) ? '! FlexStack: kabloları bağlayıp switch numaralarını/önceliklerini doğrulayın' : '! StackWise stack: kabloları bağlayıp switch numaralarını/önceliklerini doğrulayın', ...d.members.flatMap((m, i) => [`switch ${i + 1} provision ${m.model.toLowerCase()}`, `switch ${i + 1} priority ${15 - i}`])] : [];
   const memberPorts = d.members.flatMap((_, i) => { const mi = i + 1; return [
     `interface range GigabitEthernet${mi}/0/1-${userEnd}`, ' description USER_AND_VOICE', ' switchport mode access', ` switchport access vlan ${inv.vlans[0].id}`, ` switchport voice vlan ${voice}`, ...dotPort, ...portProt,
     `interface range GigabitEthernet${mi}/0/${userEnd + 1}-${dataEnd}`, ` description ${data.name}`, ' switchport mode access', ` switchport access vlan ${data.id}`, ...dotPort, ...portProt,
@@ -604,6 +611,11 @@ function campusCiscoDevice(d, inv) {
 
 // ----- Aruba AOS-CX / Huawei VRP -----
 function campusGenericDevice(d, inv) {
+  if (d.vendor === 'procurve') {
+    const adminNet = inputValue('adminNetwork', '10.10.10.0/24');
+    return window.NETCUBE_PROCURVE.campus(d, inv, { links: x => campusLinksOf(inv, x), isMgmt: isManagementVlan, radius: campusRadius(), gwAddr: gatewayAddress, mgmtAddr: managementAddress, ip: ipOnly, net: netInfo,
+      params: { ntp: ['10.10.20.10'], syslog: '10.10.30.20', adminIp: adminAclParts(adminNet).ip, adminMask: maskFor(adminNet) } });
+  }
   const f = inv.f; const aruba = d.vendor === 'aruba', cm = aruba ? '!' : '#', label = aruba ? 'AOS-CX' : 'VRP';
   const vlanIds = inv.vlans.map(v => v.id);
   const protectedIds = inv.vlans.filter(v => !isManagementVlan(v)).map(v => v.id);
@@ -702,7 +714,7 @@ function campusReport(inv) {
     `Topoloji: ${inv.dual ? 'Her access iki core’a yedekli bağlı' : 'Tek uplink'}`, `Management gateway: ${managementAddress(1)}`, '', 'NİYETTEN ALGILANAN ÖZELLİKLER', f.labels.length ? f.labels.map(x => `- ${x}`).join('\n') : '- (ek özellik yok)', '', 'TOPOLOJİ SEÇİMLERİ', `- ${gwLine}`];
   if (virt) virt.pairs.forEach((p, i) => L.push(`- ${VIRT_NAME[virt.kind]} çifti ${i + 1}: ${p.a.hostname} + ${p.b.hostname}${virt.layered ? (i === 0 ? ' (core / gateway)' : ' (aggregation / L2)') : ''}`));
   if (virt && virt.layered) L.push('- İki çift arası: çift taraflı (double-sided) çok-şasili LAG (4 fiziksel bağlantı)');
-  if (inv.interlink) L.push(`- Core'lar arası bağlantı: Port-channel 255 (${campusInterPorts(inv.cores[0].vendor, 0, campusIsNxos(inv.cores[0])).join(', ')})`);
+  if (inv.interlink) L.push(`- Core'lar arası bağlantı: Port-channel 255 (${campusInterPorts(inv.cores[0].vendor, 0, campusIsNxos(inv.cores[0]), inv.cores[0].model).join(', ')})`);
   if (inv.accesses.some(a => a.stack > 1)) L.push(`- Access stack: ${inv.accesses.filter(a => a.stack > 1).map(a => `${a.hostname} ×${a.stack}`).join(', ')}`);
   L.push('', 'CİHAZ ENVANTERİ');
   inv.cores.forEach(d => L.push(`- ${d.hostname} (core) · ${vendorName(d.vendor)} ${d.model} · ${d.mgmt}`));
@@ -736,7 +748,7 @@ function campusConfig(vendor, side) {
     if (virt.layered) checks.push('14. İki çift arasındaki çift taraflı LAG\'ın (4 bağlantı) bundle olduğunu ve her iki çiftte up olduğunu doğrula.');
   }
   if (!virt || virt.kind === 'vpc' || virt.kind === 'mlag') { if (inv.fhrp !== 'none') checks.push('15. Gateway rollerini (active/standby veya master/backup) doğrula (show standby brief / show vrrp brief / show glbp brief / display vrrp).'); }
-  if (inv.accesses.some(a => a.stack > 1)) checks.push('13. Stack üyelerini ve rollerini doğrula (show switch / show vsf / display stack).');
+  if (inv.accesses.some(a => a.stack > 1)) checks.push('13. Stack üyelerini ve rollerini doğrula (show switch / show vsf / show stacking / display stack).');
   const verify = [`${d.hostname} · ${d.role.toUpperCase()}`, '', ...checks].join('\n');
   return { delta: full, full, audit: campusReport(inv), verify, rollback: 'Yeni kurulumda rollback: startup-config yüklenmeden cihazı fabrika/önceki baseline durumuna döndür. Canlı sisteme uygulanacaksa her cihazın orijinal config snapshotını geri yükle.' };
 }
@@ -763,7 +775,7 @@ function securityConfig(vendor, side) {
       rollback: `system-view\ninterface GigabitEthernet0/0/5\n undo dot1x mac-bypass\n undo dot1x enable\nquit\nreturn`
     }
   };
-  return data[vendor] || null;
+  return vendor === 'procurve' ? window.NETCUBE_PROCURVE.security([radius1, radius2]) : data[vendor] || null;
 }
 
 function configFacts(info) {
@@ -819,7 +831,7 @@ function buildParams(intent, ids, facts, devs) {
     const ex = p.vlans.find(v => v.id === base.vid);
     if (ex && ex.name && ex.name !== base.vname) notes.push(`${label(id)} cihazında VLAN ${base.vid} zaten '${ex.name}' adıyla var; plan '${base.vname}' adını ekliyor — adı kontrol edin.`);
     else if (ex) notes.push(`${label(id)} cihazında VLAN ${base.vid} zaten var; komutlar tekrar uygulanabilir (idempotent).`);
-    if (p.ospf) notes.push(`${label(id)} cihazında mevcut OSPF process ${p.ospf.pid} korunacak.`);
+    if (p.ospf) notes.push(`${label(id)} cihazında mevcut OSPF process ${p.ospf.pid || 1} korunacak.`);
     if (p.bgp) notes.push(`${label(id)} cihazında mevcut BGP AS ${p.bgp.asn} kullanılacak.`);
     pid[id] = (p.ospf && p.ospf.pid) || '10';
   });
@@ -878,6 +890,7 @@ function analyzePlan() {
     const ap = auditParams();
     ids.forEach(i => { if (state.module === 'hardening' && i !== 'a') return; if (devsMap[i].config) audits[i] = AU.run(devsMap[i], auditProfiles, ap); });
   }
+  const lacks = (x, proto) => PROTO_NAME[proto] && ['ospf', 'bgp', 'eigrp', 'static', 'vxlan'].includes(proto) && !supports(x, proto);
   const topoTag = topo.mode === 'leaf-spine' ? `${topo.spines.length} spine RR · ${topo.leaves.length} leaf` : (ids.length > 2 ? `${ids.length} cihaz mesh` : '2 cihaz');
   let protocol = state.module === 'routing' ? (state.forced || detectIntent(intent)) : state.module;
   const notes = [];
@@ -891,6 +904,7 @@ function analyzePlan() {
       if (requested === 'vxlan') notes.push('VXLAN olmadan VLAN Layer 2 olarak uzatılamaz; çözüm yalnızca Layer 3 erişim sağlar. Layer 2 uzatma gerekiyorsa VXLAN destekli modeller seçin.');
     }
   }
+  if (state.module === 'routing') all.filter(x => lacks(x, protocol)).forEach(x => notes.push(`${deviceLabel(x)} yönlendirme yapmaz (yalnız Layer 2); bu cihaz için komut üretilmedi.`));
   if (state.module === 'cabling') all.filter(x => !supports(x, 'vxlan')).forEach(x => notes.push(`${deviceLabel(x)} VXLAN EVPN desteklemiyor; fiziksel plan geçerli ama overlay config bu cihazda uygulanamaz.`));
   if (state.module === 'security') all.filter(x => !supports(x, 'dot1x')).forEach(x => notes.push(`${deviceLabel(x)} kullanıcı portu 802.1X/MAB için uygun bir profil değil; access sınıfı bir model seçin.`));
   if (state.module !== 'campus') all.filter(x => x.vendor === 'cisco' && /^N\dK|^N9K|nexus/i.test(x.model)).forEach(x => notes.push(`${x.model}: bu modülde NX-OS yerine IOS-XE sözdizimi üretilir; NX-OS (vPC) yalnızca Campus Builder'da desteklenir.`));
@@ -976,7 +990,7 @@ function analyzePlan() {
     if (protocol === 'audit') {
       outputs[i] = au ? { delta: AU.fixScript(au), verify: AU.verifyText(au), rollback: AU.rollbackText(au), audit: AU.report(lab, au) } : { delta: noCfg, verify: noCfg, rollback: noCfg, audit: noCfg };
     } else {
-      outputs[i] = vendorConfigs(dev.vendor, protocol, i);
+      outputs[i] = lacks(dev, protocol) ? null : vendorConfigs(dev.vendor, protocol, i);
       if (outputs[i] && protocol === 'security' && /tacacs/i.test(intent)) {
         outputs[i] = { ...outputs[i], delta: appendTacacs(dev.vendor, outputs[i].delta), verify: outputs[i].verify + '\n\nTACACS+ doğrulama:\n' + tacacsVerify(dev.vendor).join('\n') };
         if (i === ids[0]) notes.push('TACACS+ sunucuları RADIUS sunucu kutusundaki IP\'lerde varsayıldı; gerçek adresleri ve anahtarı girin.');
@@ -1146,6 +1160,9 @@ function renderOutput() {
   const info = p.devices[state.outputDevice];
   const output = p.outputs[state.outputDevice];
   let text;
+  const guide = state.outputPanel === 'guide';
+  $('#guideOutput').hidden = !guide; $('#codeOutput').parentNode.hidden = guide; $('#deviceTabs').hidden = guide; $('.apply-order').hidden = guide;
+  if (guide) $('#guideOutput').innerHTML = window.NETCUBE_GUIDE.html(window.NETCUBE_GUIDE.build(p, state.solution), x => x);
   if (state.outputPanel === 'analysis') text = analysisText(state.outputDevice);
   else if (state.outputPanel === 'field') text = fieldOrderText();
   else if (state.outputPanel === 'risk') text = p.riskText || 'Risk değerlendirmesi üretilemedi.';
@@ -1160,7 +1177,7 @@ function renderOutput() {
     const dt = window.NETCUBE_CM ? window.NETCUBE_CM.trDiff(output.diff) : output.diff;
     $('#codeOutput').innerHTML = dt.split('\n').map(l => `<span class="${l.startsWith('+ ') ? 'diff-add' : l.startsWith('- ') ? 'diff-del' : ''}">${escHtml(l)}</span>`).join('\n');
   } else $('#codeOutput').textContent = text;
-  $('#codeLabel').textContent = `${vendorName(info.vendor).toUpperCase()} ${info.os.toUpperCase()} · ${state.outputPanel.toUpperCase()}`;
+  $('#codeLabel').textContent = guide ? 'Uygulama kılavuzu' : `${vendorName(info.vendor).toUpperCase()} ${info.os.toUpperCase()} · ${state.outputPanel.toUpperCase()}`;
   $$('.output-nav button').forEach(b => b.classList.toggle('active', b.dataset.panel === state.outputPanel));
   $('#deltaCaption').textContent = state.solution === 'hardening'
     ? (state.mode === 'new' ? 'Yeni switch için baştan sona uygulanabilir baseline' : 'Mevcut config’e göre delta, hedef config ve hardening raporu')
@@ -1283,7 +1300,8 @@ $('#analyzeButton').addEventListener('click', () => {
 $('#deviceTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.outputDevice = b.dataset.outputDevice; updateDeviceTabs(); renderOutput(); });
 $('.output-nav').addEventListener('click', e => { const b=e.target.closest('button'); if(!b)return; state.outputPanel=b.dataset.panel; renderOutput(); });
 $('#alternativeList').addEventListener('click', e => { const b=e.target.closest('[data-alt]'); if(b && !b.disabled) switchAlternative(b.dataset.alt); });
-$('#copyButton').addEventListener('click', async () => { window.termCopy($('#codeOutput').textContent); $('#copyButton').textContent='Kopyalandı'; setTimeout(()=>$('#copyButton').textContent='Kopyala',1200); });
+$('#copyButton').addEventListener('click', async () => { window.termCopy(state.outputPanel === 'guide' ? $('#guideOutput').innerText : $('#codeOutput').textContent); $('#copyButton').textContent='Kopyalandı'; setTimeout(()=>$('#copyButton').textContent='Kopyala',1200); });
+$('#guideButton').addEventListener('click', () => window.NETCUBE_GUIDE.download());
 $('#fieldOrderButton').addEventListener('click', () => { state.outputPanel='field'; renderOutput(); $('.output').scrollIntoView({behavior:'smooth',block:'start'}); });
 
 setMode('live');
@@ -1312,7 +1330,7 @@ function auditParams() {
     ntp: list(inputValue(a ? 'auditNtp' : 'ntpServers', '')),
     syslog: inputValue(a ? 'auditSyslog' : 'syslogServer', ''),
     radius: list(inputValue(a ? 'auditRadius' : 'radiusServers', '')),
-    adminNet, adminIp: parts.ip, wildcard: parts.wildcard
+    adminNet, adminIp: parts.ip, wildcard: parts.wildcard, mask: maskFor(adminNet)
   };
 }
 
@@ -1350,7 +1368,8 @@ function retitleCards(module) {
 }
 
 // ---------- Denetim modu: yalnızca config yükleme kartı ----------
-const OS_BY_VENDOR = { cisco: 'IOS-XE', aruba: 'AOS-CX', huawei: 'VRP' };
+const OS_BY_VENDOR = { cisco: 'IOS-XE', aruba: 'AOS-CX', huawei: 'VRP', procurve: 'AOS-S' };
+function detectedOs(vendor, version) { return vendor === 'cisco' && /^1[25]\./.test(version || '') ? 'IOS' : OS_BY_VENDOR[vendor]; }
 
 function tagCard(card) {
   [['vendor', 'f-vendor'], ['model', 'f-model'], ['os', 'f-os'], ['version', 'f-version'], ['role', 'f-role'], ['ports', 'f-ports']].forEach(([cls, f]) => {
@@ -1374,7 +1393,7 @@ function renderDetectChip(card) {
   const host = $('.model', card).value === CUSTOM_MODEL ? $('.model-custom', card).value.trim() : '';
   const role = $('.role', card).value === 'leaf' ? 'Access / leaf' : 'Core / spine';
   const ver = $('.version', card).value.trim();
-  chip.textContent = `Algılanan: ${vendorName(v)} · ${OS_BY_VENDOR[v]}${ver ? ' ' + ver : ''} · ${host || 'hostname yok'} · ${role}`;
+  chip.textContent = `Algılanan: ${vendorName(v)} · ${detectedOs(v, ver)}${ver ? ' ' + ver : ''} · ${host || 'hostname yok'} · ${role}`;
 }
 
 function autoDetectCard(card) {
@@ -1386,7 +1405,7 @@ function autoDetectCard(card) {
   $('.model', card).value = CUSTOM_MODEL;
   $('.model-custom', card).value = d.hostname || 'config';
   $('.custom-model', card).hidden = true;
-  $('.os', card).value = OS_BY_VENDOR[d.vendor]; $('.version', card).value = d.version || '';
+  $('.os', card).value = detectedOs(d.vendor, d.version); $('.version', card).value = d.version || '';
   $('.role', card).value = d.role;
   renderCaps(card); card.dataset.detected = '1';
   renderDetectChip(card);
@@ -1418,7 +1437,7 @@ function renderCampusRows() {
   host.innerHTML = state.campus.map(r => {
     const n = ++counters[r.role];
     const auto = autoHost(r.role, n, `${r.role === 'core' ? 'CORE' : 'ACCESS'}-${String(n).padStart(2, '0')}`);
-    const vendorOpts = ['cisco', 'aruba', 'huawei'].map(v => `<option value="${v}"${v === r.vendor ? ' selected' : ''}>${vendorName(v)}</option>`).join('');
+    const vendorOpts = ['cisco', 'aruba', 'huawei', 'procurve'].map(v => `<option value="${v}"${v === r.vendor ? ' selected' : ''}>${vendorName(v)}</option>`).join('');
     const modelOpts = campusModelsFor(r.vendor, r.role).map(m => `<option value="${escHtml(m.model)}"${m.model === r.model ? ' selected' : ''}>${escHtml(m.model)}</option>`).join('') + `<option value="${CUSTOM_MODEL}"${r.model === CUSTOM_MODEL ? ' selected' : ''}>Diğer (elle gir)…</option>`;
     const portsOpts = [24, 48].map(p => `<option value="${p}"${Number(r.ports) === p ? ' selected' : ''}>${p}</option>`).join('');
     return `<div class="campus-row ${r.role}" data-row="${r.id}"><span class="role-badge ${r.role}">${r.role === 'core' ? 'CORE' : 'ACCESS'}</span>
@@ -1436,6 +1455,8 @@ function renderCampusRows() {
   if (ac) ac.disabled = nc >= CAMPUS_MAX.core; if (aa) aa.disabled = na >= CAMPUS_MAX.access;
 }
 
+// Uplink adı port sayısına bağlı: 24 portlu model seçilince kullanıcı portu sayısı da değişir
+function campusPorts(r) { const m = String(r.model).match(/-(24|48)/); if (m && r.role === 'access') r.ports = Number(m[1]); }
 function campusRow(id) { return state.campus.find(r => r.id === id); }
 function campusTouch() { state.campusTouched = true; }
 
@@ -1445,8 +1466,8 @@ function initCampusUi() {
   host.addEventListener('change', e => {
     const row = e.target.closest('.campus-row'); const r = row && campusRow(row.dataset.row); if (!r) return;
     campusTouch();
-    if (e.target.classList.contains('cr-vendor')) { r.vendor = e.target.value; const l = campusModelsFor(r.vendor, r.role); r.model = l[0] ? l[0].model : CUSTOM_MODEL; renderCampusRows(); }
-    else if (e.target.classList.contains('cr-model')) { r.model = e.target.value; renderCampusRows(); }
+    if (e.target.classList.contains('cr-vendor')) { r.vendor = e.target.value; const l = campusModelsFor(r.vendor, r.role); r.model = l[0] ? l[0].model : CUSTOM_MODEL; campusPorts(r); renderCampusRows(); }
+    else if (e.target.classList.contains('cr-model')) { r.model = e.target.value; campusPorts(r); renderCampusRows(); }
     else if (e.target.classList.contains('cr-ports')) r.ports = Number(e.target.value);
   });
   host.addEventListener('input', e => {
@@ -1876,14 +1897,14 @@ initWanUi();
 (function initStandards() {
   const CMX = window.NETCUBE_CM; if (!CMX || !$('#goldenEnabled')) return;
   const g = CMX.getGolden(), n = CMX.getNaming();
-  $('#goldenEnabled').checked = g.enabled; $('#goldenCisco').value = g.cisco; $('#goldenAruba').value = g.aruba; $('#goldenHuawei').value = g.huawei;
+  $('#goldenEnabled').checked = g.enabled; $('#goldenCisco').value = g.cisco; $('#goldenAruba').value = g.aruba; $('#goldenHuawei').value = g.huawei; $('#goldenProcurve').value = g.procurve;
   $('#namingPattern').value = n.pattern; $('#namingSite').value = n.site;
   if (g.enabled || n.pattern) $('#standardsBox').open = true;
   const save = () => {
-    CMX.setGolden({ enabled: $('#goldenEnabled').checked, cisco: $('#goldenCisco').value, aruba: $('#goldenAruba').value, huawei: $('#goldenHuawei').value });
+    CMX.setGolden({ enabled: $('#goldenEnabled').checked, cisco: $('#goldenCisco').value, aruba: $('#goldenAruba').value, huawei: $('#goldenHuawei').value, procurve: $('#goldenProcurve').value });
     CMX.setNaming({ pattern: $('#namingPattern').value.trim(), site: $('#namingSite').value.trim() });
   };
-  ['goldenEnabled', 'goldenCisco', 'goldenAruba', 'goldenHuawei', 'namingPattern', 'namingSite'].forEach(id => $('#' + id).addEventListener('input', save));
+  ['goldenEnabled', 'goldenCisco', 'goldenAruba', 'goldenHuawei', 'goldenProcurve', 'namingPattern', 'namingSite'].forEach(id => $('#' + id).addEventListener('input', save));
 })();
 
 // ---------- Çalışma alanları: denetim modülü kendi cihaz kartlarını kullanır ----------
@@ -1987,6 +2008,7 @@ $('#diffToggle').addEventListener('click', e => { const b = e.target.closest('bu
 // ---------- TACACS+ ve Huawei NAC (802.1X / MAB) blokları ----------
 function tacacsLines(vendor, ips) {
   ips = (ips && ips.length ? ips : ['<TACACS_IP>']).slice(0, 2);
+  if (vendor === 'procurve') return window.NETCUBE_PROCURVE.tacacs(ips);
   if (vendor === 'cisco') return [...ips.flatMap((ip, i) => ['tacacs server TAC-' + (i + 1), ' address ipv4 ' + ip, ' key <TACACS_KEY>', ' timeout 5']),
     'aaa group server tacacs+ TACACS_GRP', ...ips.map((ip, i) => ' server name TAC-' + (i + 1)),
     'aaa authentication login VTY_AUTH group TACACS_GRP local', 'aaa authorization exec VTY_AUTH group TACACS_GRP local if-authenticated', 'aaa authorization commands 15 VTY_AUTH group TACACS_GRP local if-authenticated',
@@ -2019,7 +2041,7 @@ function appendTacacs(vendor, text) {
 }
 
 function tacacsVerify(vendor) {
-  return vendor === 'cisco' ? ['show tacacs', 'show aaa servers', 'show running-config | section aaa'] : vendor === 'aruba' ? ['show tacacs-server', 'show aaa authentication'] : ['display hwtacacs-server template TACACS_TPL', 'display domain name tacacs_dmn'];
+  return vendor === 'procurve' ? window.NETCUBE_PROCURVE.tacacsVerify : vendor === 'cisco' ? ['show tacacs', 'show aaa servers', 'show running-config | section aaa'] : vendor === 'aruba' ? ['show tacacs-server', 'show aaa authentication'] : ['display hwtacacs-server template TACACS_TPL', 'display domain name tacacs_dmn'];
 }
 
 function huaweiNacLines(radius) {
