@@ -78,6 +78,20 @@ Windows 10 1809+ / 11 (x64) ve Edge WebView2 Runtime (Windows 11'de hazır gelir
 - Tüneller bu bilgisayarda yalnızca 127.0.0.1 üzerinde dinler.
 - TFTP, FTP, Telnet, ham TCP ve VNC şifresizdir; yalnızca güvenilen ağda ya da atlama sunucusu üzerinden kullanın.
 
+## İmza politikası (Code signing policy)
+
+**Durum:** sürümler henüz dijital imzalı değil. SignPath Foundation'ın açık kaynak projelere verdiği ücretsiz imza için başvuru hazırlanıyor. Onaylanırsa şu geçerli olacak:
+
+> Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+
+- **Kodu yazan ve inceleyen (committer, reviewer):** [eesen77](https://github.com/eesen77). Dışarıdan gelen her değişiklik birleştirilmeden önce incelenir
+- **İmzayı onaylayan (approver):** [eesen77](https://github.com/eesen77). Her sürüm ayrı ayrı, elle onaylanır
+- **Derleme:** yalnızca bu depodaki koddan, [GitHub Actions](https://github.com/eesen77/netcube-terminal/actions) üzerinde derlenen dosyalar imzalanır
+
+**Gizlilik:** program, siz istemedikçe başka sistemlere bilgi göndermez. Yalnızca sizin açtığınız ya da zamanladığınız bağlantıları kurar. Güncelleme denetimi varsayılan olarak kapalıdır; açarsanız ya da elle başlatırsanız GitHub'a son sürüm sorulur ([GitHub gizlilik bildirimi](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)). Terminal, Windows'un Microsoft Edge WebView2 bileşeniyle gösterilir; bu bileşen Windows ayarlarınıza göre Microsoft'a tanılama verisi gönderebilir ([Microsoft gizlilik bildirimi](https://privacy.microsoft.com/privacystatement)).
+
+**Kaldırma:** `NetcubeTerm.exe` dosyasını ve geçici dosyaların durduğu `%LOCALAPPDATA%\NetcubeTerm` klasörünü silin. Kayıtlı oturumları da silmek isterseniz `%APPDATA%\NetcubeTerm` klasörünü kaldırın; bu geri alınamaz.
+
 ## Geliştirme
 
 ```powershell

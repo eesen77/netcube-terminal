@@ -36,6 +36,20 @@ Windows 10 1809+ / 11 (x64) and the Edge WebView2 Runtime (part of Windows 11).
 - The check for updates is off by default and sends no personal data to GitHub.
 - TFTP, FTP, Telnet, raw TCP and VNC are not encrypted; use them only on trusted networks or through a jump host.
 
+## Code signing policy
+
+**Status:** releases are not code signed yet. An application for the free signing that SignPath Foundation offers to open source projects is being prepared. Once it is approved, this applies:
+
+> Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+
+- **Committers and reviewers:** [eesen77](https://github.com/eesen77). Every outside contribution is reviewed before it is merged
+- **Approvers:** [eesen77](https://github.com/eesen77). Each release is approved by hand
+- **Build:** only files built from the source in this repository on [GitHub Actions](https://github.com/eesen77/netcube-terminal/actions) are signed
+
+**Privacy policy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. It only opens the connections you start or schedule. The check for updates is off by default; when you turn it on or start it by hand, GitHub is asked for the latest release ([GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)). The terminal is displayed by the Microsoft Edge WebView2 component of Windows, which may send diagnostic data to Microsoft depending on your Windows settings ([Microsoft privacy statement](https://privacy.microsoft.com/privacystatement)).
+
+**Uninstalling:** delete `NetcubeTerm.exe` and the folder `%LOCALAPPDATA%\NetcubeTerm`, which holds temporary files. To remove the saved sessions too, delete the folder `%APPDATA%\NetcubeTerm`; this cannot be undone.
+
 ## Development
 
 ```powershell
