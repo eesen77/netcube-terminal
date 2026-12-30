@@ -1,6 +1,6 @@
 'use strict';
-// Host → page: d<base64> data, s<cols>,<rows> size, p<text> paste, f<px> font size, F<name> font, h<lines> history, t<name> theme, g focus, H0/H1 highlighting
-// Page → host: r<cols>,<rows> size, a ack, i<text> typed input, n<text> automatic reply, b<latin1> binary, c<text> copy, v paste request, l<url>, z±1 zoom, k break signal
+// Host → page: d<base64> data, s<cols>,<rows> size, p<text> paste, f<px> font size, F<name> font, h<lines> history, t<name> theme, g focus, H0/H1 highlighting, x whole text
+// Page → host: r<cols>,<rows> size, a ack, i<text> typed input, n<text> automatic reply, b<latin1> binary, c<text> copy, v paste request, l<url>, z±1 zoom, k break signal, x<text> whole text, S save request
 const host = window.chrome.webview, post = m => host.postMessage(m);
 const params = new URLSearchParams(location.search), isLog = params.has('log');
 if (isLog) document.body.classList.add('log');
@@ -64,7 +64,7 @@ document.getElementById('close').onclick = closeFind;
 
 term.attachCustomKeyEventHandler(e => {
   if (!e.ctrlKey || !e.shiftKey || e.altKey) return true;
-  const action = { KeyC: () => post('c' + term.getSelection()), KeyV: () => post('v'), KeyF: openFind, KeyB: () => post('k') }[e.code];
+  const action = { KeyC: () => post('c' + term.getSelection()), KeyV: () => post('v'), KeyF: openFind, KeyB: () => post('k'), KeyS: () => post('S') }[e.code];
   if (!action) return true;
   e.preventDefault();
   if (e.type === 'keydown') action();
@@ -77,6 +77,17 @@ window.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); pos
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 
+/** Everything in the buffer; lines the terminal had to wrap are whole again. */
+function allText() {
+  const b = term.buffer.active, out = [];
+  for (let y = 0; y < b.length; y++) {
+    const line = b.getLine(y), more = y + 1 < b.length && b.getLine(y + 1).isWrapped, t = line.translateToString(!more);
+    if (line.isWrapped && out.length) out[out.length - 1] += t; else out.push(t);
+  }
+  while (out.length && !out[out.length - 1].trim()) out.pop();
+  return out.join('\r\n') + (out.length ? '\r\n' : '');
+}
+
 host.addEventListener('message', e => {
   const m = e.data, body = m.slice(1);
   switch (m[0]) {
@@ -88,6 +99,7 @@ host.addEventListener('message', e => {
     case 'h': if (!isLog) term.options.scrollback = +body; break;
     case 't': paint(body); break;
     case 'g': term.focus(); break;
+    case 'x': post('x' + allText()); break;
     case 'H': colours.enable(body === '1'); break;
   }
 });

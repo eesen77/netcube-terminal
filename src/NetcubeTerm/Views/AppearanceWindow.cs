@@ -33,18 +33,25 @@ namespace NetcubeTerm.Views
             var tabs = new ComboBox(); foreach (var (text, n) in new[] { (Tr("Boş başla"), 0), (Tr("Son sekmeleri göster, bağlanma"), 1), (Tr("Son sekmeleri aç ve bağlan"), 2) }) tabs.Items.Add(new ComboBoxItem { Content = text, Tag = n, IsSelected = n == data.RestoreTabs });
             CheckBox Check(string text, bool on) => new() { Content = text, IsChecked = on, Margin = new Thickness(150, 0, 0, 12) };
             var reconnect = Check(Tr("Kopan bağlantıyı kendiliğinden yeniden kur"), data.AutoReconnect); var colours = Check(Tr("Çıktıda durumları ve adresleri renklendir"), data.Highlight);
+            var stamps = Check(Tr("Günlük dosyasında her satıra saat ekle"), data.PlainLogStamps);
+            var logDir = new TextBox { Text = data.PlainLogDir, Tag = App.PlainLogDir, ToolTip = Tr("Okunabilir günlük dosyalarının klasörü") };
+            var pick = new Button { Content = Tr("Seç…"), Margin = new Thickness(8, 0, 0, 0) };
+            pick.Click += (_, _) => { using var f = new System.Windows.Forms.FolderBrowserDialog { SelectedPath = logDir.Text.Length > 0 ? logDir.Text : App.PlainLogDir }; if (f.ShowDialog() == System.Windows.Forms.DialogResult.OK) logDir.Text = f.SelectedPath; };
+            var folder = new DockPanel(); DockPanel.SetDock(pick, Dock.Right); folder.Children.Add(pick); folder.Children.Add(logDir);
             var root = new StackPanel { Margin = new Thickness(18) };
-            foreach (var (text, control) in new (string, FrameworkElement)[] { (Tr("Yazı tipi"), font), (Tr("Yazı boyutu"), size), (Tr("Geçmiş satır sayısı"), lines), (Tr("Pencere görünürlüğü"), slider), (Tr("Açılışta"), tabs), (Tr("Otomatik kilit"), idle) })
+            foreach (var (text, control) in new (string, FrameworkElement)[] { (Tr("Yazı tipi"), font), (Tr("Yazı boyutu"), size), (Tr("Geçmiş satır sayısı"), lines), (Tr("Pencere görünürlüğü"), slider), (Tr("Açılışta"), tabs), (Tr("Otomatik kilit"), idle), (Tr("Günlük klasörü"), folder) })
             {
                 var row = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
                 row.Children.Add(new Label { Content = text, Width = 150 }); row.Children.Add(control);
-                System.Windows.Automation.AutomationProperties.SetName(control == slider ? opacity : control, text);
+                System.Windows.Automation.AutomationProperties.SetName(control == slider ? opacity : control == folder ? logDir : control, text);
                 root.Children.Add(row);
             }
-            root.Children.Add(withWindows); root.Children.Add(reconnect); root.Children.Add(colours);
+            root.Children.Add(stamps); root.Children.Add(withWindows); root.Children.Add(reconnect); root.Children.Add(colours);
             var ok = new Button { Content = Tr("Kaydet"), IsDefault = true, MinWidth = 90, Style = (Style)Application.Current.FindResource("Primary") };
             ok.Click += (_, _) =>
             {
+                var dir = logDir.Text.Trim(); if (dir.Length > 0 && !System.IO.Path.IsPathRooted(dir)) { Ui.Error(Tr("Günlük klasörü için tam yol girin.")); logDir.Focus(); return; }
+                data.PlainLogDir = dir; data.PlainLogStamps = stamps.IsChecked == true;
                 data.FontFamily = (string)font.SelectedItem; data.FontSize = (int)size.SelectedItem; data.Scrollback = (int)((ComboBoxItem)lines.SelectedItem).Tag; data.Opacity = (int)opacity.Value;
                 data.LockMinutes = (int)((ComboBoxItem)idle.SelectedItem).Tag; data.LockWithWindows = withWindows.IsChecked == true;
                 data.RestoreTabs = (int)((ComboBoxItem)tabs.SelectedItem).Tag; data.AutoReconnect = reconnect.IsChecked == true; data.Highlight = colours.IsChecked == true;

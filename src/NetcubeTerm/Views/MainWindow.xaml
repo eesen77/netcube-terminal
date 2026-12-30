@@ -33,6 +33,7 @@
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="MultiButton" Style="{StaticResource IconButton}" Content="&#xE8F1;" ToolTip="{v:Tr 'MultiExec: yazılanı işaretli tüm terminallere gönder'}" AutomationProperties.Name="MultiExec" Click="MultiClick"/>
           <Button x:Name="SnippetButton" Style="{StaticResource IconButton}" Content="&#xE943;" ToolTip="{v:Tr 'Komutlar ve makrolar'}" AutomationProperties.Name="{v:Tr 'Komutlar'}" Click="SnippetClick"/>
+          <Button x:Name="SaveButton" Style="{StaticResource IconButton}" Content="&#xE74E;" ToolTip="{v:Tr 'Terminal çıktısını dosyaya kaydet'}" AutomationProperties.Name="{v:Tr 'Çıktıyı kaydet'}" Click="SaveOutputClick"/>
           <Button x:Name="Layout1" Style="{StaticResource IconButton}" Content="&#xE922;" ToolTip="{v:Tr 'Tek ekran'}" AutomationProperties.Name="{v:Tr 'Tek ekran'}" Click="LayoutClick" Tag="1"/>
           <Button x:Name="Layout2" Style="{StaticResource IconButton}" Content="&#xE89F;" ToolTip="{v:Tr 'Yan yana iki oturum'}" AutomationProperties.Name="{v:Tr 'Yan yana'}" Click="LayoutClick" Tag="2"/>
           <Button x:Name="Layout4" Style="{StaticResource IconButton}" Content="&#xF0E2;" ToolTip="{v:Tr 'Dörtlü ekran'}" AutomationProperties.Name="{v:Tr 'Dörtlü ekran'}" Click="LayoutClick" Tag="4"/>

@@ -36,6 +36,8 @@ namespace NetcubeTerm.Views
         public event Action<int, int>? Resized;
         public event Action<int>? Zoom;
         public event Action? Break;
+        public event Action? SaveRequested;
+        private TaskCompletionSource<string>? _text;
 
         public TerminalView(bool log = false)
         {
@@ -126,6 +128,8 @@ namespace NetcubeTerm.Views
                     break;
                 case 'c': if (body.Length > 0) try { Clipboard.SetDataObject(body, true); } catch (System.Runtime.InteropServices.ExternalException) { /* clipboard busy */ } break;
                 case 'v': Paste(); break;
+                case 'S': SaveRequested?.Invoke(); break;
+                case 'x': _text?.TrySetResult(body); _text = null; break;
                 case 'k': Break?.Invoke(); break;
                 case 'z': Zoom?.Invoke(body == "1" ? 1 : -1); break;
                 case 'l':
@@ -189,6 +193,15 @@ namespace NetcubeTerm.Views
         }
 
         private void Post(string m) { if (_ready && !_disposed) _web.CoreWebView2.PostWebMessageAsString(m); }
+        /// <summary>Everything the terminal still holds, history included; null when it does not answer.</summary>
+        public async Task<string?> GetTextAsync()
+        {
+            if (!_ready || _disposed) return null;
+            var t = _text ??= new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Post("x");
+            return await Task.WhenAny(t.Task, Task.Delay(15000)) == t.Task ? t.Task.Result : null;
+        }
+
         private void OnTheme() => Post("t" + Theme.Current.Terminal);
         public void SetFont() { Post("F" + App.Vault.Data.FontFamily); Post("h" + App.Vault.Data.Scrollback); Post(App.Vault.Data.Highlight ? "H1" : "H0"); }
         public void SetFontSize(int px) => Post("f" + px);

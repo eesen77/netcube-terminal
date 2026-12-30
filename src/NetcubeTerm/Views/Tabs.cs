@@ -46,6 +46,7 @@ namespace NetcubeTerm.Views
         private readonly TerminalView _view = new();
         private ITerminalConnection? _connection;
         private SessionLogWriter? _log;
+        private volatile PlainLog? _plain;
         private readonly Login _login = new();
         private readonly Route _route = new();
         private TelnetLogin? _auto;
@@ -60,6 +61,7 @@ namespace NetcubeTerm.Views
             _view.Ready += () => _ = ConnectAsync();
             _view.Input += OnInput;
             _view.Zoom += zoom;
+            _view.SaveRequested += () => _ = SaveTextAsync();
             _view.Break += () => TrySend(c => { if (c is SerialConnection s1) s1.SendBreak(); else if (c is TelnetConnection t) t.SendBreak(); });
             _view.Resized += (c, r) => { _log?.Resize(c, r); TrySend(x => x.Resize(c, r)); };
         }
@@ -106,7 +108,7 @@ namespace NetcubeTerm.Views
                 {
                     // Opened on first output, so failed attempts leave no empty logs.
                     if (first) { first = false; if (_connection == current) StartLog(s); }
-                    _log?.Output(d); _view.Write(d);
+                    _log?.Output(d); _plain?.Write(d); _view.Write(d);
                     if (_auto is { Done: false } auto && auto.Feed(System.Text.Encoding.UTF8.GetString(d)) is { } answer) current.Send(answer);
                 };
                 conn.Closed += r => Dispatcher.BeginInvoke(new Action(() => { if (_connection == current) Ended(_route.Error ?? r, _again.Wanted(current.Lost)); }));
@@ -121,7 +123,7 @@ namespace NetcubeTerm.Views
             {
                 if (_disposed) return;
                 // Refused logins are not repeated: that could lock the account.
-                Ended(_route.Error ?? SshSupport.Describe(e), _again.Trying && !(e is SshAuthenticationException || e is OperationCanceledException));
+                Ended(_route.Error ?? SshSupport.Describe(e), _again.Trying && !(ConfigJob.Refused(e) || e is OperationCanceledException));
             }
         }
 
@@ -141,6 +143,9 @@ namespace NetcubeTerm.Views
 
         private void StartLog(Session s)
         {
+            if (s.PlainLog && _plain == null)
+                try { StartPlain(PlainLog.AutomaticPath(App.PlainLogDir, Title, DateTime.Now), false, App.Vault.Data.PlainLogStamps); }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException) { Notice(Tr("Günlük dosyası açılamadı: ") + e.Message, 31); }
             if (!s.LogEnabled) return;
             try
             {
@@ -150,6 +155,41 @@ namespace NetcubeTerm.Views
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             { Notice(Tr("Oturum kaydı başlatılamadı: ") + e.Message, 31); }
+        }
+
+        /// <summary>File the output is being written to in readable form, or null.</summary>
+        public string? PlainPath => _plain?.Path;
+
+        private void StartPlain(string path, bool append, bool stamps)
+        {
+            var log = new PlainLog(path, append, stamps);
+            log.Failed += m => { if (_plain == log) _plain = null; Notice(Tr("Günlük dosyası durdu: ") + m, 31); };
+            _plain = log; Notice(TrF($"Çıktı bu dosyaya da yazılıyor (şifresiz): {path}"), 90);
+        }
+
+        public void StopPlain() { var p = _plain; _plain = null; if (p == null) return; p.Dispose(); Notice(TrF($"Günlük dosyası kapatıldı: {p.Path}"), 90); }
+
+        /// <summary>Asks for a file and writes everything that arrives from now on into it.</summary>
+        public void AskPlain()
+        {
+            var d = new Microsoft.Win32.SaveFileDialog { Title = Tr("Günlük dosyası (şifresiz)"), Filter = Tr("Günlük dosyası|*.log;*.txt|Tüm dosyalar|*.*"), FileName = Path.GetFileName(PlainLog.AutomaticPath("", Title, DateTime.Now)), OverwritePrompt = false };
+            if (Directory.Exists(App.PlainLogDir)) d.InitialDirectory = App.PlainLogDir;
+            if (d.ShowDialog() != true) return;
+            int how = File.Exists(d.FileName) ? Ui.Choose(Tr("Günlük dosyası"), Tr("Bu dosya zaten var."), Tr("Sonuna ekle"), Tr("Üzerine yaz")) : 1;
+            if (how < 0) return;
+            try { _plain?.Dispose(); _plain = null; StartPlain(d.FileName, how == 0, App.Vault.Data.PlainLogStamps); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Ui.Error(Tr("Günlük dosyası açılamadı: ") + e.Message); }
+        }
+
+        /// <summary>Saves what the terminal shows, with its history, as a text file.</summary>
+        public async Task SaveTextAsync()
+        {
+            if (await _view.GetTextAsync() is not { } text) { Ui.Error(Tr("Terminal metni alınamadı.")); return; }
+            if (text.Length == 0) { Ui.Info(Tr("Terminalde kaydedilecek metin yok.")); return; }
+            var d = new Microsoft.Win32.SaveFileDialog { Title = Tr("Terminal metnini kaydet"), Filter = Tr("Metin dosyası|*.txt"), FileName = SftpTab.SafeName($"{Title}-{DateTime.Now:yyyyMMdd-HHmm}.txt") };
+            if (d.ShowDialog() != true) return;
+            try { File.WriteAllText(d.FileName, text, new System.Text.UTF8Encoding(true)); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Ui.Error(e.Message); }
         }
 
         private void StopLog() { _log?.Dispose(); _log = null; }
@@ -203,6 +243,7 @@ namespace NetcubeTerm.Views
             if (_disposed) return;
             _disposed = true;
             _waiting?.Cancel();
+            var plain = _plain; _plain = null; plain?.Dispose();
             _view.Dispose(); // first: releases a reader blocked in Write
             var c = _connection; _connection = null;
             if (c != null) Task.Run(() => c.Dispose());

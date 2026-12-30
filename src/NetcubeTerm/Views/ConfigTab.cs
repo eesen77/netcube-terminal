@@ -228,7 +228,8 @@ namespace NetcubeTerm.Views
             finally { Running = false; }
         }
 
-        private static bool Refused(Exception? e) { for (; e != null; e = e.InnerException) if (e is DeviceLoginException || e is Renci.SshNet.Common.SshAuthenticationException) return true; return false; }
+        /// <summary>Whether a login was refused somewhere on the way.</summary>
+        internal static bool Refused(Exception? e) { for (; e != null; e = e.InnerException) if (e is DeviceLoginException || e is Renci.SshNet.Common.SshAuthenticationException) return true; return false; }
 
         private static async Task<string> Fetch(ConfigTab.Row r, Session s, CancellationToken stop)
         {
@@ -273,7 +274,8 @@ namespace NetcubeTerm.Views
             AutomationProperties.SetName(_versions, Tr("Sürümler"));
             _view.FontSize = App.Vault.Data.FontSize; SetFont();
             var export = new Button { Content = Tr("Metin olarak dışa aktar"), Margin = new Thickness(0, 0, 14, 0) }; export.Click += (_, _) => Export();
-            var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) }; bar.Children.Add(export); bar.Children.Add(_whole); bar.Children.Add(_info);
+            var delete = new Button { Content = Tr("Sil"), Margin = new Thickness(0, 0, 14, 0) }; delete.Click += (_, _) => Delete();
+            var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) }; bar.Children.Add(export); bar.Children.Add(delete); bar.Children.Add(_whole); bar.Children.Add(_info);
             _info.Paint(TextBlock.ForegroundProperty, "Muted");
             var root = new DockPanel { Margin = new Thickness(10) }; DockPanel.SetDock(bar, Dock.Top); DockPanel.SetDock(_versions, Dock.Left);
             root.Children.Add(bar); root.Children.Add(_versions); root.Children.Add(_view); Content = root;
@@ -323,6 +325,14 @@ namespace NetcubeTerm.Views
             if (d.ShowDialog() != true) return;
             try { File.WriteAllText(d.FileName, _store.Read(v).Replace("\n", "\r\n"), new System.Text.UTF8Encoding(false)); }
             catch (Exception e) when (e is IOException || e is InvalidDataException || e is UnauthorizedAccessException) { Ui.Error(e.Message); }
+        }
+
+        private void Delete()
+        {
+            var sel = _versions.SelectedItems.Cast<ListBoxItem>().ToList();
+            if (sel.Count == 0 || !Ui.Confirm(TrF($"{sel.Count} yapılandırma sürümü kalıcı olarak silinsin mi?"), true)) return;
+            foreach (var i in sel) try { File.Delete(((LogInfo)i.Tag).Path); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Ui.Error(e.Message); }
+            _versions.Items.Clear(); _painter.Lines = new List<DiffLine>(); _view.Text = _info.Text = ""; Load();
         }
 
         public override void SetFontSize(int px) => _view.FontSize = px;

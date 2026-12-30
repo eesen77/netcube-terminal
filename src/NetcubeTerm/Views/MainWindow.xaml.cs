@@ -37,7 +37,7 @@ namespace NetcubeTerm.Views
         private readonly DispatcherTimer _fontSave = new() { Interval = TimeSpan.FromSeconds(1) };
         private readonly DispatcherTimer _monitor = new() { Interval = TimeSpan.FromSeconds(60) };
         private readonly Dictionary<string, Health> _health = new();
-        private readonly Dictionary<string, Ellipse> _dots = new();
+        private readonly Dictionary<string, List<Ellipse>> _dots = new();
         private readonly TabEntry?[] _panes = new TabEntry?[4];
         private int _layout = 1, _pane;
         private bool _multi, _checking, _restoring, _replacing;
@@ -76,6 +76,14 @@ namespace NetcubeTerm.Views
         {
             select ??= (Tree.SelectedItem as TreeViewItem)?.Tag;
             Tree.Items.Clear(); _dots.Clear();
+            var favorites = Search.Text.Trim().Length > 0 ? new List<Session>() : Root.All().Where(s => s.Favorite).OrderBy(x => x.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
+            if (favorites.Count > 0)
+            {
+                var top = Item(null, "\uE734", Tr("Sık kullanılanlar"), null); top.IsExpanded = _favoritesOpen;
+                top.Expanded += (_, e) => { if (e.Source == top) _favoritesOpen = true; }; top.Collapsed += (_, e) => { if (e.Source == top) _favoritesOpen = false; };
+                foreach (var s in favorites) top.Items.Add(Item(s, Ui.Glyph(s.Protocol), s.DisplayName, s.Endpoint));
+                Tree.Items.Add(top);
+            }
             AddChildren(Tree.Items, Root, Search.Text.Trim(), select);
         }
 
@@ -105,7 +113,9 @@ namespace NetcubeTerm.Views
             return into.Count > 0;
         }
 
-        private TreeViewItem Item(object node, string glyph, string text, string? tip)
+        private bool _favoritesOpen = true;
+
+        private TreeViewItem Item(object? node, string glyph, string text, string? tip)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, ToolTip = tip, Background = Brushes.Transparent };
             row.Children.Add(new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("Icons"), Foreground = Ui.Brush("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0) });
@@ -114,7 +124,7 @@ namespace NetcubeTerm.Views
             {
                 if (s.Tags.Length > 0) row.Children.Add(new TextBlock { Text = s.Tags, Foreground = Ui.Brush("Muted"), FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
                 var dot = new Ellipse { Width = 7, Height = 7, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-                row.Children.Add(dot); _dots[s.Id] = dot; PaintDot(s.Id);
+                row.Children.Add(dot); if (!_dots.TryGetValue(s.Id, out var list)) _dots[s.Id] = list = new List<Ellipse>(); list.Add(dot); PaintDot(s.Id);
             }
             var item = new TreeViewItem { Header = row, Tag = node };
             System.Windows.Automation.AutomationProperties.SetName(item, text);
@@ -204,7 +214,7 @@ namespace NetcubeTerm.Views
             var item = ItemAt(e.OriginalSource);
             var menu = new ContextMenu();
             void Add(string text, Action act, string key = "") { var m = new MenuItem { Header = text, InputGestureText = key }; m.Click += (_, _) => act(); menu.Items.Add(m); }
-            if (item != null)
+            if (item?.Tag != null)
             {
                 item.IsSelected = true; item.Focus();
                 var node = item.Tag;
@@ -214,6 +224,7 @@ namespace NetcubeTerm.Views
                     if (s.Protocol == Protocol.Ssh) Add(Tr("SFTP ile aç"), () => AddTab(new SftpTab(s)));
                     if (s.Protocol == Protocol.Ssh) Add(Tr("SCP ile dosya aktar"), () => AddTab(new ScpTab(s)));
                 }
+                if (node is Session fav) Add(fav.Favorite ? Tr("Sık kullanılanlardan çıkar") : Tr("Sık kullanılanlara ekle"), () => { fav.Favorite = !fav.Favorite; Changed(fav); });
                 if (node is Folder settings) Add(Tr("Klasör ayarları (ortak giriş, atlama sunucusu)…"), () => { if (new FolderDialog(settings).ShowDialog() == true) Changed(settings); });
                 Add(node is Folder ? Tr("Yeniden adlandır") : Tr("Düzenle"), () => EditNode(node), "F2");
                 Add(Tr("Çoğalt"), () => DuplicateNode(node));
@@ -448,14 +459,15 @@ namespace NetcubeTerm.Views
 
         private void PaintDot(string id)
         {
-            if (!_dots.TryGetValue(id, out var dot)) return;
+            if (!_dots.TryGetValue(id, out var dots)) return;
             var tabs = _tabs.Where(t => t.View.Session?.Id == id).Select(t => t.View.State).ToList();
             var health = App.Vault.Data.MonitorHosts && _health.TryGetValue(id, out var h) ? h : Health.Unknown;
             // An open tab knows better than the periodic check.
             var state = tabs.Contains(TabState.Connected) ? Health.Up : tabs.Contains(TabState.Connecting) ? Health.Warning
                 : health != Health.Unknown ? health : tabs.Contains(TabState.Closed) ? Health.Down : Health.Unknown;
+            foreach (var dot in dots) {
             dot.Fill = state switch { Health.Up => Ui.Brush("Ok"), Health.Warning => Ui.Brush("Warn"), Health.Down => Ui.Brush("Danger"), _ => Brushes.Transparent };
-            dot.ToolTip = state switch { Health.Up => Tr("Hazır"), Health.Warning => Tr("Uyarı: yavaş yanıt veriyor, bağlanıyor ya da hizmet kapalı"), Health.Down => Tr("Bağlantı yok"), _ => null };
+            dot.ToolTip = state switch { Health.Up => Tr("Hazır"), Health.Warning => Tr("Uyarı: yavaş yanıt veriyor, bağlanıyor ya da hizmet kapalı"), Health.Down => Tr("Bağlantı yok"), _ => null }; }
         }
 
         private void ApplyMonitor()
@@ -559,7 +571,11 @@ namespace NetcubeTerm.Views
             var menu = new ContextMenu { PlacementTarget = SnippetButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
             void Add(string text, Action act, string key = "") { var m = new MenuItem { Header = text.Replace("_", "__"), InputGestureText = key }; m.Click += (_, _) => act(); menu.Items.Add(m); }
             var all = App.Vault.Data.Snippets;
-            for (int i = 0; i < all.Count; i++) { var s = all[i]; Add(s.Name, () => Send(s), i < 9 ? $"Ctrl+Shift+{i + 1}" : ""); }
+            void AddAll(string group) { for (int i = 0; i < all.Count; i++) if (all[i].Group == group) { var s = all[i]; Add(s.Name, () => Send(s), i < 9 ? $"Ctrl+Shift+{i + 1}" : ""); } }
+            if (sender is string only) { AddAll(only); menu.IsOpen = true; return; }
+            AddAll("");
+            // The menu style has no nested menus: a group opens a menu of its own.
+            foreach (var g in all.Select(x => x.Group).Where(x => x.Length > 0).Distinct()) Add(g + "  ▸", () => Dispatcher.BeginInvoke(new Action(() => SnippetClick(g, e)), DispatcherPriority.Input));
             if (all.Count > 0) menu.Items.Add(new Separator());
             Add(_macro == null ? Tr("Makro kaydet") : Tr("Makro kaydını bitir"), ToggleMacro);
             Add(Tr("Komutları düzenle…"), () => EditSnippets(null));
@@ -732,6 +748,17 @@ namespace NetcubeTerm.Views
             else Open(App.Vault.Data.FindSaved(s) is { } saved && saved.Username == s.Username ? saved : s);
         }
 
+        private void SaveOutputClick(object sender, RoutedEventArgs e)
+        {
+            if (Strip.SelectedItem is not TabEntry { View: TerminalTab t }) { Ui.Info(Tr("Önce bir terminal sekmesi seçin.")); return; }
+            var menu = new ContextMenu { PlacementTarget = SaveButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            void Add(string text, Action act, string key = "") { var m = new MenuItem { Header = text, InputGestureText = key }; m.Click += (_, _) => act(); menu.Items.Add(m); }
+            Add(Tr("Terminal metnini kaydet…"), () => _ = t.SaveTextAsync(), "Ctrl+Shift+S");
+            if (t.PlainPath == null) Add(Tr("Günlük dosyasına yazmaya başla…"), t.AskPlain);
+            else { Add(Tr("Günlük dosyasını kapat"), t.StopPlain); Add(Tr("Günlük dosyasını klasörde göster"), () => System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{t.PlainPath}\"")); }
+            menu.IsOpen = true;
+        }
+
         private void LogsClick(object sender, RoutedEventArgs e)
         {
             var open = _tabs.FirstOrDefault(t => t.View is LogsTab);
@@ -756,6 +783,7 @@ namespace NetcubeTerm.Views
             Add(Tr("Yeni sürüm var mı?"), () => CheckUpdate(true));
             Add(Tr("Günde bir kez kendiliğinden bak"), () => { data.CheckUpdates = !data.CheckUpdates; App.SaveVault(); }, data.CheckUpdates ? "✓" : "");
             Add(Tr("İndirme sayfasını aç"), OpenDownloads);
+            Add(Tr("Kısayollar ve hakkında"), () => AboutWindow.Open());
             menu.IsOpen = true;
         }
 

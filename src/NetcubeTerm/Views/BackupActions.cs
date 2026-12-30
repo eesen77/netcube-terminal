@@ -65,11 +65,12 @@ namespace NetcubeTerm.Views
                     Backup.Create(App.VaultPath, null, Path.Combine(auto, $"geri-donus-oncesi-{DateTime.Now:yyyyMMdd-HHmmss}{Backup.Extension}"));
                     data.Root = old.Data.Root; data.KnownHosts = old.Data.KnownHosts;
                     data.ServerRoot = old.Data.ServerRoot; data.FtpUser = old.Data.FtpUser; data.FtpPassword = old.Data.FtpPassword;
+                    data.Snippets = old.Data.Snippets;
                 }
                 else
                 {
                     var copy = old.Data.Root.DeepClone(); copy.Name = UniqueName(TrF($"Yedek {File.GetLastWriteTime(file):dd.MM.yyyy}"));
-                    data.Root.Folders.Add(copy);
+                    data.Root.Folders.Add(copy); CommandPacks.Merge(old.Data.Snippets, data.Snippets);
                     foreach (var k in old.Data.KnownHosts) if (!data.KnownHosts.ContainsKey(k.Key)) data.KnownHosts[k.Key] = k.Value;
                 }
                 if (!App.SaveVault()) return true;

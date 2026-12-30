@@ -50,6 +50,7 @@
       <DockPanel><Label Content="{v:Tr 'Akış denetimi'}"/><ComboBox x:Name="FlowBox"/></DockPanel>
     </StackPanel>
     <CheckBox x:Name="LogBox" Content="{v:Tr 'Terminal çıktısını şifreli kaydet'}" Margin="125,2,0,10"/>
+    <CheckBox x:Name="PlainBox" Content="{v:Tr 'Ayrıca okunabilir günlük dosyası yaz (.log, şifresiz)'}" ToolTip="{v:Tr 'Her bağlantıda ayrı dosya; klasörü Ayarlar penceresinden seçilir'}" Margin="125,0,0,10"/>
     <DockPanel><Label Content="{v:Tr 'Etiketler'}"/><TextBox x:Name="TagsBox" Tag="{v:Tr 'Örnek: prod, istanbul'}"/></DockPanel>
     <DockPanel><Label Content="{v:Tr 'Notlar'}" VerticalAlignment="Top" Margin="0,6,0,0"/><TextBox x:Name="NotesBox" Height="58" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"/></DockPanel>
   </StackPanel>

@@ -50,7 +50,7 @@ namespace NetcubeTerm.Views
             _protocol = s.Protocol; _key = s.PrivateKey;
             NameBox.Text = s.Name; HostBox.Text = s.Protocol == Protocol.Browser ? "" : s.Host; PortBox.Text = s.Port.ToString(); UserBox.Text = s.Username; PassBox.Password = s.Password;
             KeyPassBox.Password = s.KeyPassphrase; DomainBox.Text = s.Domain; ClipBox.IsChecked = s.RdpClipboard; DriveBox.IsChecked = s.RdpDrives;
-            ComBox.Text = s.SerialPort; BaudBox.Text = s.BaudRate.ToString(); LogBox.IsChecked = s.LogEnabled; NotesBox.Text = s.Notes;
+            ComBox.Text = s.SerialPort; BaudBox.Text = s.BaudRate.ToString(); LogBox.IsChecked = s.LogEnabled; PlainBox.IsChecked = s.PlainLog; NotesBox.Text = s.Notes;
             EnableBox.Password = s.EnablePassword; AgentBox.IsChecked = s.UseAgent; ViewBox.IsChecked = s.ViewOnly; TagsBox.Text = s.Tags; _tunnels = s.Tunnels;
             // What the session gets from its folders when the fields stay empty.
             var data = App.Vault.Data; var empty = s.Clone(); empty.Username = empty.Password = empty.JumpId = ""; empty.Protocol = Protocol.Ssh;
@@ -113,7 +113,7 @@ namespace NetcubeTerm.Views
             KeyPanel.Visibility = V(ssh);
             RdpPanel.Visibility = V(_protocol == Protocol.Rdp);
             SerialPanel.Visibility = V(_protocol == Protocol.Serial);
-            LogBox.Visibility = V(_protocol == Protocol.Ssh || _protocol == Protocol.Telnet || _protocol == Protocol.Serial || _protocol == Protocol.Shell || _protocol == Protocol.Raw);
+            PlainBox.Visibility = LogBox.Visibility = V(_protocol == Protocol.Ssh || _protocol == Protocol.Telnet || _protocol == Protocol.Serial || _protocol == Protocol.Shell || _protocol == Protocol.Raw);
         }
 
         private void ShowTunnels() { TunnelText.Text = _tunnels.Count == 0 ? Tr("Yok") : string.Join(",  ", _tunnels); TunnelText.ToolTip = string.Join("\n", _tunnels); }
@@ -158,7 +158,7 @@ namespace NetcubeTerm.Views
             r.PrivateKey = _key; r.KeyPassphrase = _key.Length > 0 ? KeyPassBox.Password : ""; r.Domain = DomainBox.Text.Trim();
             r.RdpClipboard = ClipBox.IsChecked == true; r.RdpDrives = DriveBox.IsChecked == true; r.SerialPort = ComBox.Text.Trim(); r.BaudRate = baud;
             r.DataBits = int.Parse(Value(BitsBox)); r.Parity = Value(ParityBox); r.StopBits = Value(StopBox); r.FlowControl = Value(FlowBox);
-            r.LogEnabled = LogBox.IsChecked == true; r.Notes = NotesBox.Text;
+            r.LogEnabled = LogBox.IsChecked == true; r.PlainLog = PlainBox.IsChecked == true; r.Notes = NotesBox.Text;
             r.EnablePassword = EnableBox.Password; r.UseAgent = AgentBox.IsChecked == true; r.ViewOnly = ViewBox.IsChecked == true; r.Tags = TagsBox.Text.Trim(); r.Tunnels = _tunnels;
             r.JumpId = JumpPanel.Visibility == Visibility.Visible ? Value(JumpBox) : "";
             try { Route.Hops(r, App.Vault.Data); } catch (InvalidDataException x) { Error.Text = x.Message; return; }

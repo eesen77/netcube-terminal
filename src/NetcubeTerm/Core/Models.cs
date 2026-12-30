@@ -21,11 +21,15 @@ namespace NetcubeTerm.Core
     [DataContract]
     public sealed class Snippet
     {
+        public Snippet() { }
+        [OnDeserializing] private void OnDeserializing(StreamingContext _) => Group = "";
         [DataMember] public string Name { get; set; } = "";
+        /// <summary>Commands of one group share a menu; empty for the main one.</summary>
+        [DataMember] public string Group { get; set; } = "";
         [DataMember] public string Text { get; set; } = "";
         /// <summary>Press Enter after the last line.</summary>
         [DataMember] public bool Run { get; set; } = true;
-        public override string ToString() => Name;
+        public override string ToString() => Group.Length > 0 ? Group + "  ·  " + Name : Name;
     }
 
     [DataContract]
@@ -82,11 +86,15 @@ namespace NetcubeTerm.Core
         /// <summary>Separated by spaces or commas.</summary>
         [DataMember] public string Tags { get; set; } = "";
         [DataMember] public bool ViewOnly { get; set; }
+        /// <summary>Also listed at the top of the tree.</summary>
+        [DataMember] public bool Favorite { get; set; }
         /// <summary>For the "enable" command of switches.</summary>
         [DataMember] public string EnablePassword { get; set; } = "";
         /// <summary>Id of a DeviceProfile, for configuration backups.</summary>
         [DataMember] public string Device { get; set; } = "";
         [DataMember] public string DeviceCommands { get; set; } = "";
+        /// <summary>Also writes a readable, unencrypted log file.</summary>
+        [DataMember] public bool PlainLog { get; set; }
         /// <summary>Part of the daily configuration backup.</summary>
         [DataMember] public bool AutoConfig { get; set; }
 
@@ -187,7 +195,7 @@ namespace NetcubeTerm.Core
     {
         public VaultData() => Init();
         [OnDeserializing] private void OnDeserializing(StreamingContext _) => Init();
-        private void Init() { Root = new Folder(); KnownHosts = new Dictionary<string, string>(); FontSize = 14; ServerRoot = ""; FtpUser = "netcube"; FtpPassword = ""; Snippets = new List<Snippet>(); FontFamily = "Cascadia Mono"; Scrollback = 20000; Opacity = 100; LockMinutes = 15; LockWithWindows = true; Highlight = AutoReconnect = true; RestoreTabs = 1; OpenTabs = new List<string>(); Panes = 1; ConfigHour = 9; LastConfigResult = ""; }
+        private void Init() { Root = new Folder(); KnownHosts = new Dictionary<string, string>(); FontSize = 14; ServerRoot = ""; FtpUser = "netcube"; FtpPassword = ""; Snippets = new List<Snippet>(); FontFamily = "Cascadia Mono"; Scrollback = 20000; Opacity = 100; LockMinutes = 15; LockWithWindows = true; Highlight = AutoReconnect = true; RestoreTabs = 1; OpenTabs = new List<string>(); Panes = 1; ConfigHour = 9; LastConfigResult = PlainLogDir = ""; }
 
         [DataMember] public Folder Root { get; set; } = null!;
         /// <summary>"host:port" → SHA-256 host key fingerprint.</summary>
@@ -218,6 +226,9 @@ namespace NetcubeTerm.Core
         [DataMember] public int ConfigHour { get; set; }
         [DataMember] public long LastConfigRun { get; set; }
         [DataMember] public string LastConfigResult { get; set; } = "";
+        /// <summary>Folder for readable logs; empty for the one in Documents.</summary>
+        [DataMember] public string PlainLogDir { get; set; } = "";
+        [DataMember] public bool PlainLogStamps { get; set; }
         [DataMember] public bool CheckUpdates { get; set; }
         [DataMember] public long LastUpdateCheck { get; set; }
         [DataMember] public string ServerRoot { get; set; } = "";

@@ -619,3 +619,73 @@ Gönder⇒Send
 Gönderirken sorulacak yerleri süslü parantezle yazın: interface {port} ya da varsayılan değerle {vlan=10}⇒Write the parts to be asked for when sending in braces: interface {port}, or with a default value {vlan=10}
   {0} sn sonra yeniden denenecek. Hemen: Enter, vazgeç: Esc.⇒  Trying again in {0} s. Now: Enter, give up: Esc.
 Yeniden bağlanmaktan vazgeçildi. Bağlanmak için Enter'a basın.⇒Reconnecting cancelled. Press Enter to connect.
+Ayrıca okunabilir günlük dosyası yaz (.log, şifresiz)⇒Also write a readable log file (.log, not encrypted)
+Her bağlantıda ayrı dosya; klasörü Ayarlar penceresinden seçilir⇒A separate file for each connection; the folder is chosen in Settings
+Günlük dosyasında her satıra saat ekle⇒Add the time to each line of log files
+Okunabilir günlük dosyalarının klasörü⇒Folder for readable log files
+Günlük klasörü⇒Log folder
+Günlük klasörü için tam yol girin.⇒Enter a full path for the log folder.
+Günlük dosyası açılamadı: ⇒The log file could not be opened: 
+Günlük dosyası durdu: ⇒The log file stopped: 
+Çıktı bu dosyaya da yazılıyor (şifresiz): {0}⇒Output is also written to this file (not encrypted): {0}
+Günlük dosyası kapatıldı: {0}⇒Log file closed: {0}
+Günlük dosyası (şifresiz)⇒Log file (not encrypted)
+Günlük dosyası|*.log;*.txt|Tüm dosyalar|*.*⇒Log file|*.log;*.txt|All files|*.*
+Günlük dosyası⇒Log file
+Bu dosya zaten var.⇒This file already exists.
+Sonuna ekle⇒Append
+Üzerine yaz⇒Overwrite
+Terminal metni alınamadı.⇒The terminal text could not be read.
+Terminalde kaydedilecek metin yok.⇒The terminal holds no text to save.
+Terminal metnini kaydet⇒Save terminal text
+Terminal metnini kaydet…⇒Save terminal text…
+Terminal çıktısını dosyaya kaydet⇒Save terminal output to a file
+Çıktıyı kaydet⇒Save output
+Önce bir terminal sekmesi seçin.⇒Select a terminal tab first.
+Günlük dosyasına yazmaya başla…⇒Start writing to a log file…
+Günlük dosyasını kapat⇒Close the log file
+Günlük dosyasını klasörde göster⇒Show the log file in its folder
+Sürüm ve çalışma süresi⇒Version and uptime
+Port durumu⇒Port status
+IP arayüzleri⇒IP interfaces
+VLAN listesi⇒VLAN list
+MAC tablosu⇒MAC table
+MAC adresini bul⇒Find a MAC address
+ARP tablosu⇒ARP table
+Komşu cihazlar⇒Neighbour devices
+Yönlendirme tablosu⇒Routing table
+Son kayıtlar⇒Recent log entries
+İşlemci kullanımı⇒CPU usage
+Port hataları⇒Port errors
+PoE durumu⇒PoE status
+Donanım ve seri no⇒Hardware and serial number
+Port yapılandırması⇒Port configuration
+Porta açıklama yaz⇒Set a port description
+Porta VLAN ver⇒Assign a VLAN to a port
+Yapılandırmayı kaydet⇒Save the configuration
+Küme (HA) durumu⇒Cluster (HA) status
+VPN tünelleri⇒VPN tunnels
+Ping at⇒Ping
+Disk kullanımı⇒Disk usage
+Bellek kullanımı⇒Memory usage
+Hizmet durumu⇒Service status
+{0} yapılandırma sürümü kalıcı olarak silinsin mi?⇒Permanently delete {0} configuration versions?
+İsteğe bağlı; menüde ayrı başlık olur⇒Optional; becomes a separate heading in the menu
+Hazır komutlar…⇒Ready-made commands…
+Grup⇒Group
+{0}: {1} komut eklendi⇒{0}: {1} commands added
+{0} komutları zaten var⇒{0} commands are already there
+Sık kullanılanlar⇒Favourites
+Sık kullanılanlardan çıkar⇒Remove from favourites
+Sık kullanılanlara ekle⇒Add to favourites
+Kısayollar ve hakkında⇒Shortcuts and about
+© 2026 NetCube · MIT lisansı · açık kaynak⇒© 2026 NetCube · MIT licence · open source
+Kopyala / yapıştır⇒Copy / paste
+Fareyle seç / sağ tuş⇒Select with the mouse / right click
+Terminalde ara⇒Search in the terminal
+İlk dokuz komutu gönder⇒Send the first nine commands
+Ctrl + fare tekerleği⇒Ctrl + mouse wheel
+Break sinyali (seri, Telnet)⇒Break signal (serial, Telnet)
+Sekme değiştir / kapat⇒Switch / close tab
+RDP tam ekrandan çık⇒Leave RDP full screen
+GitHub sayfası⇒GitHub page

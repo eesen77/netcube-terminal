@@ -6,7 +6,7 @@ Windows için küçük, sekmeli bağlantı yöneticisi. Oturumlar klasörlerde d
 
 **[Son sürümü indirin](https://github.com/eesen77/netcube-terminal/releases/latest)**: zip'i açıp `NetcubeTerm.exe` dosyasını çalıştırın, kurulum yok. Exe henüz dijital imzalı olmadığı için Windows SmartScreen uyarı gösterebilir.
 
-*A small tabbed connection manager for Windows (SSH, SFTP, SCP, Telnet, serial, RDP, VNC) with an encrypted vault. The interface is available in English and Turkish.*
+**[English README](README.en.md)**
 
 ## Özellikler
 
@@ -21,8 +21,9 @@ Windows için küçük, sekmeli bağlantı yöneticisi. Oturumlar klasörlerde d
 - **Yeniden bağlanma:** kopan SSH, Telnet ve ham TCP bağlantısı kendiliğinden geri kurulur; `exit` ile ya da sunucunun kapattığı oturuma karışmaz, `reload` sonrası cihazı bekler
 - **Son sekmeler:** program kaldığınız sekmelerle açılır, siz istemeden bağlanmaz (ayarlardan değiştirilir)
 - **Çıktı renklendirme:** `up`, `down`, `error` gibi durumlar ve IP / MAC adresleri renklenir
-- **Komutlar ve makrolar:** sık kullanılan komutları saklar, yazdıklarınızı makro olarak kaydeder; tek tıkla etkin terminale ya da MultiExec terminallerine gönderir; `interface {port}` gibi alanları gönderirken sorar
+- **Komutlar ve makrolar:** sık kullanılan komutları saklar, yazdıklarınızı makro olarak kaydeder; tek tıkla etkin terminale ya da MultiExec terminallerine gönderir; `interface {port}` gibi alanları gönderirken sorar. Cisco, Aruba CX, Huawei, Comware, FortiGate ve Linux için hazır komut paketleri vardır
 - **Terminal ayarları:** yazı tipi, geçmiş satır sayısı, pencere saydamlığı; düzenli ifadeyle (regex) arama
+- **Sık kullanılanlar:** seçtiğiniz oturumlar ağacın en üstünde durur
 - **Etiketler:** oturumları etiketle arama
 - **RDP görüntüsü:** pencereye uydurma, sabit çözünürlük, %100-250 ölçek, tam ekran (çıkış: Ctrl+Alt+Break)
 - **Seri konsol:** port numarası her bağlanışta Windows'tan otomatik bulunur (hızlı bağlan: `com` ya da `com:115200`)
@@ -33,6 +34,7 @@ Windows için küçük, sekmeli bağlantı yöneticisi. Oturumlar klasörlerde d
 - **SFTP:** dosya indirme ve yükleme (çift tıklama indirir)
 - **Metin editörü:** bilgisayardaki dosyaları açar, kaydeder; seçili metni ya da tüm dosyayı satır satır terminale gönderir
 - **Şifreli oturum kayıtları:** uygulama içinde izlenir, istenirse saat damgalı düz metne aktarılır
+- **Çıktıyı dosyaya alma:** terminaldeki tüm metni kaydeder (Ctrl+Shift+S) ya da PuTTY gibi gelen çıktıyı canlı olarak `.log` dosyasına yazar; oturum ayarından her bağlantıda kendiliğinden başlatılabilir. Bu dosyalar şifresizdir
 - **Yedekleme:** şifreli yedek alma ve geri dönme, günlük otomatik yedek (son 10)
 - **Parola hatırlama:** oturumda parola yoksa sorulur; "kaydet" işaretliyse sunucu kabul edince kasaya yazılır (SSH, SFTP, SCP, RDP, VNC); Telnet'te kayıtlı giriş kendiliğinden yazılır
 - **İçe aktarma:** MobaXterm (`.mxtsessions`, `MobaXterm.ini`) ve mRemoteNG (`confCons.xml`, parolalar dahil)
@@ -49,6 +51,7 @@ Windows için küçük, sekmeli bağlantı yöneticisi. Oturumlar klasörlerde d
 | Kopyala / yapıştır | Fareyle seç / sağ tuş (ya da Ctrl+Shift+C / V) |
 | İlk dokuz komutu gönder | Ctrl+Shift+1…9 |
 | Terminalde ara | Ctrl+Shift+F |
+| Terminal metnini kaydet | Ctrl+Shift+S |
 | Yazı boyutu | Ctrl + fare tekerleği |
 | Bağlantıyı aç | Ctrl + tıklama |
 | Break sinyali (seri, Telnet) | Ctrl+Shift+B |
