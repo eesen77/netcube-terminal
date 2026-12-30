@@ -69,21 +69,23 @@
   </Style>
 
   <Style TargetType="TreeView"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/></Style>
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+    <!-- Only visible rows get laid out: hundreds of sessions would block the window at each key of the search. -->
+    <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True"/><Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/></Style>
   <Style TargetType="TreeViewItem">
     <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TreeViewItem"><StackPanel>
-      <Border x:Name="b" Background="Transparent" CornerRadius="5" Padding="2,5"><DockPanel>
+      <Border x:Name="PART_Header" Background="Transparent" CornerRadius="5" Padding="2,5"><DockPanel>
         <ToggleButton x:Name="ex" DockPanel.Dock="Left" Width="18" Focusable="False" IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
           <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"><TextBlock x:Name="g" Text="&#xE76C;" FontFamily="{StaticResource Icons}" FontSize="9" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
             <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="g" Property="Text" Value="&#xE70D;"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template></ToggleButton>
-        <ContentPresenter x:Name="PART_Header" ContentSource="Header"/></DockPanel></Border>
+        <ContentPresenter ContentSource="Header"/></DockPanel></Border>
       <ItemsPresenter x:Name="kids" Margin="14,0,0,0"/></StackPanel>
       <ControlTemplate.Triggers>
         <Trigger Property="IsExpanded" Value="False"><Setter TargetName="kids" Property="Visibility" Value="Collapsed"/></Trigger>
         <Trigger Property="HasItems" Value="False"><Setter TargetName="ex" Property="Visibility" Value="Hidden"/></Trigger>
-        <Trigger SourceName="b" Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Raised}"/></Trigger>
-        <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+        <Trigger SourceName="PART_Header" Property="IsMouseOver" Value="True"><Setter TargetName="PART_Header" Property="Background" Value="{DynamicResource Raised}"/></Trigger>
+        <Trigger Property="IsSelected" Value="True"><Setter TargetName="PART_Header" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
       </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
 

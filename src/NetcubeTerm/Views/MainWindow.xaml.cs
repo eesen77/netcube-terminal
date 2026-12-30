@@ -35,6 +35,7 @@ namespace NetcubeTerm.Views
 
         private readonly ObservableCollection<TabEntry> _tabs = new();
         private readonly DispatcherTimer _fontSave = new() { Interval = TimeSpan.FromSeconds(1) };
+        private readonly DispatcherTimer _search = new() { Interval = TimeSpan.FromMilliseconds(180) };
         private readonly DispatcherTimer _monitor = new() { Interval = TimeSpan.FromSeconds(60) };
         private readonly Dictionary<string, Health> _health = new();
         private readonly Dictionary<string, List<Ellipse>> _dots = new();
@@ -57,6 +58,7 @@ namespace NetcubeTerm.Views
                 System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames.OrderByDescending(f => f.PixelWidth).First();
             Strip.ItemsSource = _tabs;
             Login.SessionAdded += _ => RebuildTree();
+            _search.Tick += (_, _) => { _search.Stop(); RebuildTree(); };
             _fontSave.Tick += (_, _) => { _fontSave.Stop(); App.SaveVault(); };
             PreviewKeyDown += OnShortcut;
             SourceInitialized += (_, _) => { System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle)!.AddHook(KeepLayered); ApplyOpacity(App.Vault.Data.Opacity); };
@@ -142,7 +144,7 @@ namespace NetcubeTerm.Views
         }
 
         private void Changed(object? select = null) { App.SaveVault(); RebuildTree(select); if (App.Vault.Data.MonitorHosts) CheckHosts(); }
-        private void SearchChanged(object sender, TextChangedEventArgs e) => RebuildTree();
+        private void SearchChanged(object sender, TextChangedEventArgs e) { _search.Stop(); _search.Start(); }
         private void NewSessionClick(object sender, RoutedEventArgs e) => NewSession();
         private void NewFolderClick(object sender, RoutedEventArgs e) => NewFolder();
 
