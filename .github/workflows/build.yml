@@ -1,0 +1,64 @@
+# Tests and packages every change. A tag such as v1.2.0 also publishes the package as a release.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Tag matches the version
+        if: github.ref_type == 'tag'
+        shell: powershell
+        run: |
+          $v = ([xml](Get-Content src/NetcubeTerm/NetcubeTerm.csproj)).Project.PropertyGroup.Version | Select-Object -First 1
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME, project $v" }
+      - name: Test
+        run: dotnet test tests/NetcubeTerm.Tests --nologo
+      - name: Package
+        shell: powershell
+        run: ./publish.ps1
+      - name: The packaged exe starts
+        shell: powershell
+        run: |
+          $p = Start-Process dist/NetcubeTerm/NetcubeTerm.exe -ArgumentList '--data', "$env:RUNNER_TEMP\data" -PassThru
+          for ($i = 0; $i -lt 60 -and -not $p.HasExited -and -not $p.MainWindowTitle; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh() }
+          if ($p.HasExited) { throw "Exited with $($p.ExitCode)" }
+          if (-not $p.MainWindowTitle) { throw 'No window' }
+          "Window: $($p.MainWindowTitle)"; Stop-Process -Id $p.Id
+          Get-FileHash dist/*.zip | Format-List
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: dist/NetcubeTerm-*.zip
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: package
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" package/*.zip --verify-tag --title "Netcube Term ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md

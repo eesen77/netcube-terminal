@@ -9,7 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>NetcubeTerm</RootNamespace>
     <AssemblyName>NetcubeTerm</AssemblyName>
-    <Version>1.0.1</Version>
+    <Version>1.2.0</Version>
     <Company>NetCube</Company>
     <Copyright>© 2026 NetCube</Copyright>
     <Product>Netcube Term</Product>
