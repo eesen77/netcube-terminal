@@ -33,7 +33,7 @@ namespace NetcubeTerm.Views
         {
             TabState.Connected => Ui.Brush("Ok"), TabState.Connecting => Ui.Brush("Warn"), TabState.Closed => Ui.Brush("Danger"), _ => Brushes.Transparent
         };
-        public void ThemeChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StateBrush)));
+        public virtual void ThemeChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StateBrush)));
         public virtual void Activated() { }
         public virtual void SetFontSize(int px) { }
         /// <summary>Font family or history length changed in the vault.</summary>
@@ -48,6 +48,7 @@ namespace NetcubeTerm.Views
         private SessionLogWriter? _log;
         private readonly Login _login = new();
         private readonly Route _route = new();
+        private TelnetLogin? _auto;
         private bool _disposed;
 
         public TerminalTab(Session s, Action<int> zoom)
@@ -68,7 +69,7 @@ namespace NetcubeTerm.Views
             {
                 case Protocol.Serial: return new SerialConnection(s);
                 case Protocol.Shell: return new ShellConnection(s.Command);
-                case Protocol.Telnet: { var at = await _route.OpenAsync(s, Info); return new TelnetConnection(at.Host, at.Port); }
+                case Protocol.Telnet: { var at = await _route.OpenAsync(s, Info); { var c = App.Vault.Data.Resolve(s); _auto = c.Password.Length > 0 ? new TelnetLogin(c.Username, c.Password) : null; } return new TelnetConnection(at.Host, at.Port); }
                 case Protocol.Raw: { var at = await _route.OpenAsync(s, Info); return new RawConnection(at.Host, at.Port); }
                 default: return new SshConnection(s, await _route.ConnectAsync(s, _login, i => new Renci.SshNet.SshClient(i), Info), Info);
             }
@@ -92,6 +93,7 @@ namespace NetcubeTerm.Views
                     s = s.Clone(); s.SerialPort = port;
                 }
                 Notice(s.Protocol == Protocol.Shell ? TrF($"{s.Command} başlatılıyor…") : TrF($"{s.Endpoint} adresine bağlanılıyor…"), 90);
+                _auto = null;
                 conn = await CreateAsync(s);
                 if (_disposed) { conn.Dispose(); return; }
                 _connection = conn;
@@ -102,6 +104,7 @@ namespace NetcubeTerm.Views
                     // Opened on first output, so failed attempts leave no empty logs.
                     if (first) { first = false; if (_connection == current) StartLog(s); }
                     _log?.Output(d); _view.Write(d);
+                    if (_auto is { Done: false } auto && auto.Feed(System.Text.Encoding.UTF8.GetString(d)) is { } answer) current.Send(answer);
                 };
                 conn.Closed += r => Dispatcher.BeginInvoke(new Action(() => { if (_connection == current) Ended(_route.Error ?? r); }));
                 await Task.Run(() => current.Connect(_view.Cols, _view.Rows));
@@ -166,7 +169,7 @@ namespace NetcubeTerm.Views
 
         private void OnInput(byte[] data, bool typed)
         {
-            if (State == TabState.Connected) { SendInput(data); if (typed) Typed?.Invoke(this, data); }
+            if (State == TabState.Connected) { SendInput(data); if (typed) _auto = null; if (typed) Typed?.Invoke(this, data); }
             else if (State == TabState.Closed && data.Length == 1 && data[0] == 13) _ = ConnectAsync();
         }
 

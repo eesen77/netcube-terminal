@@ -8,13 +8,13 @@ using System.Windows.Media;
 
 namespace NetcubeTerm.Views
 {
-    /// <summary>Terminal font, history length and window transparency.</summary>
+    /// <summary>Terminal font, history length, window transparency and locking.</summary>
     public sealed class AppearanceWindow : BrandWindow
     {
         public AppearanceWindow(Action<int> previewOpacity)
         {
             var data = App.Vault.Data;
-            Title = Tr("Görünüm ayarları"); Owner = Application.Current.MainWindow; Width = 460; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false;
+            Title = Tr("Ayarlar"); Owner = Application.Current.MainWindow; Width = 480; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             var font = new ComboBox(); foreach (var f in Fonts()) font.Items.Add(f);
             if (!font.Items.Contains(data.FontFamily)) font.Items.Insert(0, data.FontFamily);
@@ -27,18 +27,23 @@ namespace NetcubeTerm.Views
             void ShowPercent() => percent.Text = Percent((int)opacity.Value);
             ShowPercent(); opacity.ValueChanged += (_, _) => { ShowPercent(); previewOpacity((int)opacity.Value); };
             var slider = new DockPanel(); DockPanel.SetDock(percent, Dock.Right); slider.Children.Add(percent); slider.Children.Add(opacity);
+            var idle = new ComboBox(); foreach (var n in new[] { 0, 5, 10, 15, 30, 60 }) idle.Items.Add(new ComboBoxItem { Content = n == 0 ? Tr("Kapalı") : TrF($"{n} dakika boş kalınca"), Tag = n, IsSelected = n == data.LockMinutes });
+            if (idle.SelectedIndex < 0) idle.SelectedIndex = 3;
+            var withWindows = new CheckBox { Content = Tr("Windows kilitlenince de kilitle"), IsChecked = data.LockWithWindows, Margin = new Thickness(150, 0, 0, 12) };
             var root = new StackPanel { Margin = new Thickness(18) };
-            foreach (var (text, control) in new (string, FrameworkElement)[] { (Tr("Yazı tipi"), font), (Tr("Yazı boyutu"), size), (Tr("Geçmiş satır sayısı"), lines), (Tr("Pencere görünürlüğü"), slider) })
+            foreach (var (text, control) in new (string, FrameworkElement)[] { (Tr("Yazı tipi"), font), (Tr("Yazı boyutu"), size), (Tr("Geçmiş satır sayısı"), lines), (Tr("Pencere görünürlüğü"), slider), (Tr("Otomatik kilit"), idle) })
             {
                 var row = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
                 row.Children.Add(new Label { Content = text, Width = 150 }); row.Children.Add(control);
                 System.Windows.Automation.AutomationProperties.SetName(control == slider ? opacity : control, text);
                 root.Children.Add(row);
             }
+            root.Children.Add(withWindows);
             var ok = new Button { Content = Tr("Kaydet"), IsDefault = true, MinWidth = 90, Style = (Style)Application.Current.FindResource("Primary") };
             ok.Click += (_, _) =>
             {
                 data.FontFamily = (string)font.SelectedItem; data.FontSize = (int)size.SelectedItem; data.Scrollback = (int)((ComboBoxItem)lines.SelectedItem).Tag; data.Opacity = (int)opacity.Value;
+                data.LockMinutes = (int)((ComboBoxItem)idle.SelectedItem).Tag; data.LockWithWindows = withWindows.IsChecked == true;
                 DialogResult = true;
             };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };

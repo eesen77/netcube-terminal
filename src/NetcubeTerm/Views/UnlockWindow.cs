@@ -20,9 +20,22 @@ namespace NetcubeTerm.Views
 
         public Vault? Vault { get; private set; }
 
-        public UnlockWindow(string path)
+        private readonly Vault? _open;
+
+        /// <summary>Asks for the password of a vault that is open already. Shown without ShowDialog; closes itself when the password is right.</summary>
+        public UnlockWindow(Vault open) : this("", false)
         {
-            _path = path; _create = !File.Exists(path);
+            _open = open; Title = Brand.Name + " – " + Tr("kilitli");
+            bool ending = false;
+            Application.Current.SessionEnding += (_, _) => ending = true;
+            Closing += (_, e) => { if (Vault == null && !ending) { e.Cancel = true; WindowState = WindowState.Minimized; } };
+        }
+
+        public UnlockWindow(string path) : this(path, !File.Exists(path)) { }
+
+        private UnlockWindow(string path, bool create)
+        {
+            _path = path; _create = create;
             Title = Brand.Name; Width = 380; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.CanMinimize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             var p = new StackPanel { Margin = new Thickness(30, 26, 30, 28) };
@@ -30,7 +43,7 @@ namespace NetcubeTerm.Views
             p.Children.Add(new TextBlock { Text = Brand.Name, FontSize = 22, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 4) });
             p.Children.Add(new TextBlock
             {
-                Text = _create ? Tr("Oturumlarınızı şifreleyecek ana parolayı belirleyin. Bu parola unutulursa kayıtlar kurtarılamaz.") : Tr("Kasayı açmak için ana parolanızı girin."),
+                Text = _create ? Tr("Oturumlarınızı şifreleyecek ana parolayı belirleyin. Bu parola unutulursa kayıtlar kurtarılamaz.") : path.Length == 0 ? Tr("Bağlantılarınız sürüyor. Devam etmek için ana parolanızı girin.") : Tr("Kasayı açmak için ana parolanızı girin."),
                 TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 18)
             }.Paint(TextBlock.ForegroundProperty, "Muted"));
             p.Children.Add(new Label { Content = Tr("Ana parola"), Margin = new Thickness(0, 0, 0, 5) });
@@ -62,6 +75,7 @@ namespace NetcubeTerm.Views
             _error.Visibility = Visibility.Collapsed;
             try
             {
+                if (_open != null) { await Task.Run(() => _open.CheckPassword(pw)); Vault = _open; Close(); return; }
                 Vault = await Task.Run(() => _create ? Vault.Create(_path, pw) : Vault.Open(_path, pw));
                 DialogResult = true;
             }

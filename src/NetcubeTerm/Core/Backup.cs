@@ -15,7 +15,7 @@ namespace NetcubeTerm.Core
         private const string VaultEntry = "vault.ncv";
         private const int KeepAutomatic = 10;
 
-        public static void Create(string vaultPath, string? logDir, string target)
+        public static void Create(string vaultPath, string? logDir, string target, string? configDir = null)
         {
             var tmp = target + ".tmp";
             try
@@ -24,6 +24,7 @@ namespace NetcubeTerm.Core
                 {
                     Add(zip, vaultPath, VaultEntry);
                     if (logDir != null && Directory.Exists(logDir)) foreach (var f in Directory.GetFiles(logDir, "*.nclog")) Add(zip, f, "logs/" + Path.GetFileName(f));
+                    if (configDir != null && Directory.Exists(configDir)) foreach (var f in Directory.GetFiles(configDir, "*.nclog")) Add(zip, f, "configs/" + Path.GetFileName(f));
                 }
                 if (File.Exists(target)) File.Delete(target);
                 File.Move(tmp, target);
@@ -61,7 +62,7 @@ namespace NetcubeTerm.Core
         }
 
         /// <summary>Copies logs that are not here yet, re-encrypting them when the backup comes from another vault.</summary>
-        public static int RestoreLogs(string backup, Vault source, Vault target, string logDir)
+        public static int RestoreLogs(string backup, Vault source, Vault target, string logDir, string kind = "logs")
         {
             using var fs = File.OpenRead(backup);
             if (fs.ReadByte() != 'P') return 0;
@@ -69,7 +70,7 @@ namespace NetcubeTerm.Core
             using var zip = new ZipArchive(fs, ZipArchiveMode.Read);
             Directory.CreateDirectory(logDir);
             int count = 0;
-            foreach (var e in zip.Entries.Where(e => e.FullName == "logs/" + e.Name && System.Text.RegularExpressions.Regex.IsMatch(e.Name, @"^[\w\-]+\.nclog$")))
+            foreach (var e in zip.Entries.Where(e => e.FullName == kind + "/" + e.Name && System.Text.RegularExpressions.Regex.IsMatch(e.Name, @"^[\w\-]+\.nclog$")))
             {
                 var final = Path.Combine(logDir, e.Name);
                 if (File.Exists(final)) continue;

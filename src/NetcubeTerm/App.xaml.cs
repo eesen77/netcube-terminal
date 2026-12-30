@@ -15,6 +15,7 @@ namespace NetcubeTerm
         public static string DataDir { get; private set; } = "";
         public static string VaultPath => Path.Combine(DataDir, "vault.ncv");
         public static string BackupDir => Path.Combine(DataDir, "backups");
+        public static string ConfigDir => Path.Combine(DataDir, "configs");
         public static string LogDir => Path.Combine(DataDir, "logs");
 
         protected override void OnStartup(StartupEventArgs e)
@@ -53,6 +54,7 @@ namespace NetcubeTerm
             main.Closed += (_, _) => Shutdown();
             MainWindow = main;
             main.Show();
+            LockScreen.Watch();
         }
 
         protected override void OnExit(ExitEventArgs e) { _instanceLock?.Dispose(); base.OnExit(e); }

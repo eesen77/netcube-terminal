@@ -96,6 +96,9 @@ namespace NetcubeTerm.Core
             File.Delete(BackupPath);
         }
 
+        /// <summary>Throws unless this is the master password.</summary>
+        public void CheckPassword(string password) { var k = UnwrapKey(_keyBlock, password); Array.Clear(k, 0, k.Length); }
+
         public bool SharesKeyWith(Vault other) => System.Linq.Enumerable.SequenceEqual(_dataKey, other._dataKey);
 
         /// <summary>Key for a single log file, unique per salt.</summary>

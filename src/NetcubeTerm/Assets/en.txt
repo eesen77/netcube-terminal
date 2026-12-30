@@ -101,7 +101,6 @@ TFTP {0}: başarısız – {1}: {2}⇒TFTP {0}: failed – {1}: {2}
 Sunucu durduruldu.⇒The server was stopped.
 Karşı taraf iptal etti: ⇒The other side cancelled: 
 zaman aşımı⇒timeout
-Görünüm ayarları⇒Appearance
 Yazı tipi⇒Font
 Yazı boyutu⇒Font size
 Geçmiş satır sayısı⇒Scrollback lines
@@ -109,7 +108,6 @@ Pencere görünürlüğü⇒Window opacity
 Kaydet⇒Save
 Vazgeç⇒Cancel
 Yedek al⇒Back up
-Terminal kayıtları da yedeğe eklensin mi? ({0})⇒Include the terminal logs in the backup? ({0})
 Yalnızca oturumlar⇒Sessions only
 Oturumlar ve kayıtlar⇒Sessions and logs
 Yedeği kaydet⇒Save backup
@@ -128,7 +126,6 @@ Ayrı klasöre ekle⇒Add to a folder
 Yerine koy⇒Replace
 Yedek {0:dd.MM.yyyy}⇒Backup {0:yyyy-MM-dd}
 {0} oturum geri yüklendi.⇒{0} sessions restored.
-\n{0} terminal kaydı eklendi.⇒\n{0} terminal logs added.
 Geri yükleme tamamlanamadı: ⇒The restore could not be completed: 
  dosyasını seçin⇒: choose the file
 MobaXterm oturumları|*.mxtsessions;MobaXterm*.ini;*.mobaconf⇒MobaXterm sessions|*.mxtsessions;MobaXterm*.ini;*.mobaconf
@@ -254,7 +251,6 @@ Yedek al…⇒Back up…
 Yedekten dön…⇒Restore…
 MobaXterm'den içe aktar…⇒Import from MobaXterm…
 mRemoteNG'den içe aktar…⇒Import from mRemoteNG…
-Yazı tipi, geçmiş, saydamlık…⇒Font, scrollback, transparency…
 Makro kaydet⇒Record macro
 Makro kaydını bitir⇒Stop recording
 Komutları düzenle…⇒Edit commands…
@@ -520,3 +516,77 @@ Ara…⇒Search…
 Düzenli ifade (regex)⇒Regular expression
 Büyük/küçük harf ayrımı⇒Match case
 Dil kaydedilemedi: ⇒The language could not be saved: 
+Cihaz komutu kabul etmedi: {0}⇒The device refused the command: {0}
+Cihaz yapılandırma göndermedi. Cihaz türünü denetleyin.⇒The device sent no configuration. Check the device type.
+Cihaz çok fazla veri gönderdi.⇒The device sent too much data.
+Cihaz beklenen yanıtı vermedi (zaman aşımı).⇒The device did not give the expected answer (timeout).
+Cihaz enable parolası istiyor; oturuma ya da klasöre ekleyin.⇒The device wants an enable password; add it to the session or the folder.
+Cihaz enable parolasını kabul etmedi.⇒The device refused the enable password.
+Bu yapılandırma dosyası eksik ya da değiştirilmiş.⇒This configuration file is incomplete or was altered.
+Sürüm bilgisi okunamadı.⇒The version information could not be read.
+Ayarlar⇒Settings
+{0} dakika boş kalınca⇒After {0} idle minutes
+Windows kilitlenince de kilitle⇒Also lock when Windows is locked
+Otomatik kilit⇒Automatic lock
+kilitli⇒locked
+Terminal kayıtları ve cihaz yapılandırmaları da yedeğe eklensin mi? ({0})⇒Include the terminal logs and device configurations in the backup? ({0})
+\n{0} kayıt dosyası eklendi.⇒\n{0} log files added.
+Ad, adres, klasör ya da etikete göre ara…⇒Search by name, address, folder or tag…
+Yapılandırma yedeği⇒Configuration backup
+Seçilenleri yedekle⇒Back up selected
+Cihaz türü…⇒Device type…
+Cihaz türü⇒Device type
+Cihaz ara⇒Search devices
+Cihazlar⇒Devices
+Geçmiş ve farklar⇒History and differences
+Farklar⇒Differences
+Son değişiklik⇒Last change
+Sürüm⇒Versions
+SSH ve Telnet oturumları listelenir. Cihazları seçin (Ctrl+A: hepsi), türlerini belirleyin, yedekleyin. Yalnızca okuma komutları gönderilir; sonuçlar şifreli saklanır.⇒Lists SSH and Telnet sessions. Select devices (Ctrl+A: all), set their type and back them up. Only reading commands are sent; the results are stored encrypted.
+Yapılandırma yedeği sürüyor. Durdurulup sekme kapatılsın mı?⇒A configuration backup is running. Stop it and close the tab?
+Önce listeden cihaz seçin.⇒Select devices in the list first.
+Özel komut…⇒Custom command…
+Özel komut⇒Custom command
+Noktalı virgülle ayrılmış komutlar. Sonuncusunun çıktısı saklanır; öncekiler sayfalamayı kapatmak içindir. Komutlar cihazda olduğu gibi çalışır.⇒Commands separated by semicolons. The output of the last one is stored; the ones before it are for turning paging off. The commands run on the device exactly as written.
+Bu cihazın henüz yapılandırma yedeği yok.⇒This device has no configuration backup yet.
+{0} cihaza bağlanıp yapılandırmaları alınsın mı?⇒Connect to {0} devices and fetch their configurations?
+Sırada⇒Waiting
+Durduruldu⇒Stopped
+Hata: ⇒Error: 
+İlk yedek alındı⇒First backup made
+DEĞİŞMİŞ: yeni sürüm saklandı⇒CHANGED: new version stored
+Değişiklik yok⇒No change
+{0} / {1}  ·  yeni ya da değişmiş {2}, aynı {3}, hatalı {4}⇒{0} / {1}  ·  new or changed {2}, same {3}, failed {4}
+"{0}" girişi art arda {1} kez reddedildi; hesap kilitlenmesin diye durduruldu.⇒The login "{0}" was refused {1} times in a row; stopped so that the account does not get locked.
+Cihaz türü seçilmemiş.⇒No device type selected.
+Yapılandırma alınıyor…⇒Fetching configuration…
+Değişmeyen satırları da göster⇒Show unchanged lines too
+Sürümler⇒Versions
+İlk sürüm; karşılaştırılacak öncesi yok.⇒First version; nothing earlier to compare with.
+{0:dd.MM.yyyy HH:mm} → {1:dd.MM.yyyy HH:mm}  ·  {2} satır eklendi, {3} satır silindi⇒{0:dd.MM.yyyy HH:mm} → {1:dd.MM.yyyy HH:mm}  ·  {2} lines added, {3} removed
+Klasör ayarları⇒Folder settings
+Klasör ayarları (ortak giriş, atlama sunucusu)…⇒Folder settings (shared login, jump host)…
+Belirtilmedi (üst klasöre bak)⇒Not set (look at the parent folder)
+Aşağıdakileri bu klasördeki ve alt klasörlerdeki oturumlar, kendi alanları boşsa kullanır. En yakın klasör önceliklidir.⇒Sessions in this folder and its subfolders use these when their own fields are empty. The nearest folder wins.
+Enable parolası⇒Enable password
+Etki alanı (RDP)⇒Domain (RDP)
+Klasör adı boş olamaz.⇒The folder needs a name.
+Parola için kullanıcı adı da girin.⇒Enter a user name for the password too.
+Ayarlar: yazı tipi, saydamlık, otomatik kilit…⇒Settings: font, transparency, automatic lock…
+Bağlantılarınız sürüyor. Devam etmek için ana parolanızı girin.⇒Your connections are still running. Enter your master password to continue.
+Şimdi kilitle⇒Lock now
+Kilit⇒Lock
+Kilitle ya da ana parolayı değiştir⇒Lock, or change the master password
+Sürüm ve güncelleme⇒Version and updates
+Yeni sürüm var: {0}⇒New version available: {0}
+Yeni sürüm var mı?⇒Is there a new version?
+Günde bir kez kendiliğinden bak⇒Check once a day automatically
+İndirme sayfasını aç⇒Open the download page
+En yeni sürümü kullanıyorsunuz ({0}).⇒You are using the newest version ({0}).
+Yeni sürüm var: {0}. İndirme sayfası açılsın mı?⇒There is a new version: {0}. Open the download page?
+Güncelleme denetlenemedi: ⇒Checking for updates failed: 
+Sunucu anahtarı henüz onaylanmamış ya da değişmiş. Oturumu bir kez elle açın.⇒The server key is not trusted yet, or it changed. Open the session once by hand.
+Kullanıcı adı ya da parola kayıtlı değil (oturumda veya klasörde).⇒The user name or password is not stored (in the session or its folder).
+Klasörden: ⇒From folder: 
+boşsa klasörden⇒empty: from folder
+Yapılandırma yedeği alırken switch yetkili moda geçmek isterse kullanılır⇒Used when a switch needs privileged mode for a configuration backup

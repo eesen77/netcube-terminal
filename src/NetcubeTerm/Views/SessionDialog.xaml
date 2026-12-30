@@ -25,7 +25,8 @@
     <DockPanel x:Name="UrlPanel"><Label Content="{v:Tr 'Web adresi'}"/><TextBox x:Name="UrlBox" Tag="https://192.168.1.1"/></DockPanel>
     <StackPanel x:Name="AuthPanel">
       <DockPanel x:Name="UserRow"><Label Content="{v:Tr 'Kullanıcı adı'}"/><TextBox x:Name="UserBox" Tag="{v:Tr 'Boşsa bağlanırken sorulur'}"/></DockPanel>
-      <DockPanel><Label Content="{v:Tr 'Parola'}"/><PasswordBox x:Name="PassBox"/></DockPanel>
+      <DockPanel><Label Content="{v:Tr 'Parola'}"/><TextBlock x:Name="PassHint" DockPanel.Dock="Right" Visibility="Collapsed" Text="{v:Tr 'boşsa klasörden'}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0"/><PasswordBox x:Name="PassBox"/></DockPanel>
+      <DockPanel x:Name="EnableRow"><Label Content="{v:Tr 'Enable parolası'}"/><PasswordBox x:Name="EnableBox" ToolTip="{v:Tr 'Yapılandırma yedeği alırken switch yetkili moda geçmek isterse kullanılır'}"/></DockPanel>
     </StackPanel>
     <StackPanel x:Name="KeyPanel">
       <DockPanel><Label Content="{v:Tr 'Özel anahtar'}"/><Button x:Name="KeyClear" DockPanel.Dock="Right" Content="{v:Tr 'Kaldır'}" Margin="8,0,0,0" Click="ClearKey"/><Button DockPanel.Dock="Right" Content="{v:Tr 'Dosya seç…'}" Margin="8,0,0,0" Click="PickKey"/><TextBlock x:Name="KeyText" VerticalAlignment="Center"/></DockPanel>

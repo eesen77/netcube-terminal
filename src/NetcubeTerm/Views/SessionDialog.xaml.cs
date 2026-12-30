@@ -20,7 +20,7 @@ namespace NetcubeTerm.Views
         /// <summary>The edited copy; the original is not touched.</summary>
         public Session Result { get; }
 
-        public SessionDialog(Session s, string title)
+        public SessionDialog(Session s, string title, Folder? folder = null)
         {
             InitializeComponent();
             MaxHeight = SystemParameters.WorkArea.Height; // the fields scroll on small screens
@@ -51,17 +51,21 @@ namespace NetcubeTerm.Views
             NameBox.Text = s.Name; HostBox.Text = s.Protocol == Protocol.Browser ? "" : s.Host; PortBox.Text = s.Port.ToString(); UserBox.Text = s.Username; PassBox.Password = s.Password;
             KeyPassBox.Password = s.KeyPassphrase; DomainBox.Text = s.Domain; ClipBox.IsChecked = s.RdpClipboard; DriveBox.IsChecked = s.RdpDrives;
             ComBox.Text = s.SerialPort; BaudBox.Text = s.BaudRate.ToString(); LogBox.IsChecked = s.LogEnabled; NotesBox.Text = s.Notes;
-            AgentBox.IsChecked = s.UseAgent; ViewBox.IsChecked = s.ViewOnly; TagsBox.Text = s.Tags; _tunnels = s.Tunnels;
-            JumpBox.Items.Add(new ComboBoxItem { Content = Tr("Yok (doğrudan bağlan)"), Tag = "" });
-            foreach (var j in App.Vault.Data.Root.All().Where(j => j.Protocol == Protocol.Ssh && j.Id != s.Id).OrderBy(j => j.DisplayName, StringComparer.CurrentCultureIgnoreCase))
-                JumpBox.Items.Add(new ComboBoxItem { Content = j.Name.Length > 0 ? $"{j.Name}  ({j.Endpoint})" : j.Endpoint, Tag = j.Id });
-            if (s.JumpId.Length > 0 && App.Vault.Data.FindById(s.JumpId) == null) JumpBox.Items.Add(new ComboBoxItem { Content = Tr("Silinmiş oturum"), Tag = s.JumpId });
-            JumpBox.SelectedItem = JumpBox.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == s.JumpId);
+            EnableBox.Password = s.EnablePassword; AgentBox.IsChecked = s.UseAgent; ViewBox.IsChecked = s.ViewOnly; TagsBox.Text = s.Tags; _tunnels = s.Tunnels;
+            // What the session gets from its folders when the fields stay empty.
+            var data = App.Vault.Data; var empty = s.Clone(); empty.Username = empty.Password = empty.JumpId = ""; empty.Protocol = Protocol.Ssh;
+            var given = VaultData.Resolve(empty, folder != null ? Path_(folder) : data.Root.PathTo(s.Id));
+            if (given.Username.Length > 0) { UserBox.Tag = Tr("Klasörden: ") + given.Username; PassHint.Visibility = given.Password.Length > 0 ? Visibility.Visible : Visibility.Collapsed; }
+            var none = (Tr("Yok (doğrudan bağlan)"), given.JumpId.Length > 0 || s.JumpId == Session.NoJump ? Session.NoJump : "");
+            if (none.Item2.Length == 0) FolderDialog.FillJump(JumpBox, s.JumpId, s.Id, none);
+            else FolderDialog.FillJump(JumpBox, s.JumpId, s.Id, (Tr("Klasörden: ") + (data.FindById(given.JumpId)?.DisplayName ?? Tr("Yok")), ""), none);
             ShowTunnels();
             _init = true;
             ShowKey(); Layout_();
             Loaded += (_, _) => NameBox.Focus();
         }
+
+        private static List<Folder> Path_(Folder f) { var r = new List<Folder>(); for (Folder? x = f; x != null; x = App.Vault.Data.Root.ParentOf(x)) r.Add(x); return r; }
 
         private static readonly (Protocol, string)[] Kinds =
         {
@@ -103,8 +107,9 @@ namespace NetcubeTerm.Views
             bool net = ssh || _protocol == Protocol.Telnet || _protocol == Protocol.Rdp || _protocol == Protocol.Vnc || _protocol == Protocol.Raw;
             NetPanel.Visibility = V(net); JumpPanel.Visibility = V(net);
             ShellPanel.Visibility = V(_protocol == Protocol.Shell); UrlPanel.Visibility = V(_protocol == Protocol.Browser);
-            AuthPanel.Visibility = V(ssh || _protocol == Protocol.Rdp || _protocol == Protocol.Vnc); UserRow.Visibility = V(_protocol != Protocol.Vnc);
+            AuthPanel.Visibility = V(ssh || _protocol == Protocol.Telnet || _protocol == Protocol.Rdp || _protocol == Protocol.Vnc); UserRow.Visibility = V(_protocol != Protocol.Vnc);
             TunnelPanel.Visibility = V(_protocol == Protocol.Ssh); ViewBox.Visibility = V(_protocol == Protocol.Vnc);
+            EnableRow.Visibility = V(_protocol == Protocol.Ssh || _protocol == Protocol.Telnet);
             KeyPanel.Visibility = V(ssh);
             RdpPanel.Visibility = V(_protocol == Protocol.Rdp);
             SerialPanel.Visibility = V(_protocol == Protocol.Serial);
@@ -154,7 +159,7 @@ namespace NetcubeTerm.Views
             r.RdpClipboard = ClipBox.IsChecked == true; r.RdpDrives = DriveBox.IsChecked == true; r.SerialPort = ComBox.Text.Trim(); r.BaudRate = baud;
             r.DataBits = int.Parse(Value(BitsBox)); r.Parity = Value(ParityBox); r.StopBits = Value(StopBox); r.FlowControl = Value(FlowBox);
             r.LogEnabled = LogBox.IsChecked == true; r.Notes = NotesBox.Text;
-            r.UseAgent = AgentBox.IsChecked == true; r.ViewOnly = ViewBox.IsChecked == true; r.Tags = TagsBox.Text.Trim(); r.Tunnels = _tunnels;
+            r.EnablePassword = EnableBox.Password; r.UseAgent = AgentBox.IsChecked == true; r.ViewOnly = ViewBox.IsChecked == true; r.Tags = TagsBox.Text.Trim(); r.Tunnels = _tunnels;
             r.JumpId = JumpPanel.Visibility == Visibility.Visible ? Value(JumpBox) : "";
             try { Route.Hops(r, App.Vault.Data); } catch (InvalidDataException x) { Error.Text = x.Message; return; }
             DialogResult = true;

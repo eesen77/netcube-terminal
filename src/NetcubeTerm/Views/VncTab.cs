@@ -37,7 +37,7 @@ namespace NetcubeTerm.Views
             var fit = new CheckBox { Content = Tr("Pencereye sığdır"), IsChecked = true, Focusable = false, VerticalAlignment = VerticalAlignment.Center };
             fit.Click += (_, _) => Fit(fit.IsChecked == true);
             bar.Children.Add(fit);
-            bar.Children.Add(new TextBlock { Text = s.JumpId.Length > 0 ? "" : Tr("VNC şifresizdir; güvenmediğiniz ağlarda atlama sunucusu kullanın."), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) }.Paint(TextBlock.ForegroundProperty, "Muted"));
+            bar.Children.Add(new TextBlock { Text = App.Vault.Data.Resolve(s).JumpId.Length > 0 ? "" : Tr("VNC şifresizdir; güvenmediğiniz ağlarda atlama sunucusu kullanın."), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) }.Paint(TextBlock.ForegroundProperty, "Muted"));
             var retry = new Button { Content = Tr("Yeniden bağlan"), HorizontalAlignment = HorizontalAlignment.Center }; retry.Click += (_, _) => Connect();
             _overlay.Children.Add(_message); _overlay.Children.Add(retry);
             _scroll.Content = _image; Fit(true);

@@ -31,8 +31,7 @@ namespace NetcubeTerm.Core
     [DataContract]
     public sealed class Session
     {
-        /// <summary>Serial port value meaning "find it in Windows on every connect": USB adapters change numbers.</summary>
-        /// <summary>Stored in vaults, so the same in every language; shown translated.</summary>
+        /// <summary>Serial port value meaning "find it in Windows on every connect": USB adapters change numbers. Stored in vaults, so the same in every language; shown translated.</summary>
         public const string AutoPort = "Otomatik";
 
         public Session() => SetDefaults();
@@ -41,7 +40,7 @@ namespace NetcubeTerm.Core
         private void SetDefaults()
         {
             Id = Guid.NewGuid().ToString("N");
-            JumpId = Tags = ""; Tunnels = new List<Tunnel>();
+            JumpId = Tags = EnablePassword = Device = DeviceCommands = ""; Tunnels = new List<Tunnel>();
             Name = Host = Username = Password = Domain = PrivateKey = KeyPassphrase = Notes = "";
             SerialPort = AutoPort; BaudRate = 9600; DataBits = 8; Parity = "None"; StopBits = "One"; FlowControl = "None"; Command = "powershell.exe";
             Port = 22; LogEnabled = true; RdpClipboard = true; RdpSize = ""; RdpScale = 100;
@@ -73,7 +72,9 @@ namespace NetcubeTerm.Core
         /// <summary>Command line of a local shell session.</summary>
         [DataMember] public string Command { get; set; } = "";
         [DataMember] public string Notes { get; set; } = "";
-        /// <summary>Id of the SSH session to go through; empty for a direct connection.</summary>
+        /// <summary>JumpId value for a direct connection even when the folder has a jump host.</summary>
+        public const string NoJump = "-";
+        /// <summary>Id of the SSH session to go through; empty takes the setting of the folder.</summary>
         [DataMember] public string JumpId { get; set; } = "";
         /// <summary>Not changed in place: copies of a session share the list.</summary>
         [DataMember] public List<Tunnel> Tunnels { get; set; } = null!;
@@ -81,6 +82,15 @@ namespace NetcubeTerm.Core
         /// <summary>Separated by spaces or commas.</summary>
         [DataMember] public string Tags { get; set; } = "";
         [DataMember] public bool ViewOnly { get; set; }
+        /// <summary>For the "enable" command of switches.</summary>
+        [DataMember] public string EnablePassword { get; set; } = "";
+        /// <summary>Id of a DeviceProfile, for configuration backups.</summary>
+        [DataMember] public string Device { get; set; } = "";
+        [DataMember] public string DeviceCommands { get; set; } = "";
+
+        /// <summary>Protocols that log in with a user name and password.</summary>
+        public bool HasLogin => Protocol == Protocol.Ssh || Protocol == Protocol.Sftp || Protocol == Protocol.Scp || Protocol == Protocol.Telnet || Protocol == Protocol.Rdp;
+        public bool CanJump => HasLogin || Protocol == Protocol.Vnc || Protocol == Protocol.Raw;
 
         public string Endpoint => Protocol == Protocol.Serial ? $"{Tr(SerialPort)} @ {BaudRate}"
             : Protocol == Protocol.Shell ? Command : Protocol == Protocol.Browser ? Host
@@ -101,12 +111,26 @@ namespace NetcubeTerm.Core
     {
         public Folder() => Init();
         [OnDeserializing] private void OnDeserializing(StreamingContext _) => Init();
-        private void Init() { Name = ""; Folders = new List<Folder>(); Sessions = new List<Session>(); Expanded = true; }
+        private void Init() { Name = Username = Password = Domain = EnablePassword = JumpId = ""; Folders = new List<Folder>(); Sessions = new List<Session>(); Expanded = true; }
 
         [DataMember] public string Name { get; set; } = "";
         [DataMember] public bool Expanded { get; set; }
+        // Used by sessions below that leave these empty.
+        [DataMember] public string Username { get; set; } = "";
+        [DataMember] public string Password { get; set; } = "";
+        [DataMember] public string Domain { get; set; } = "";
+        [DataMember] public string EnablePassword { get; set; } = "";
+        [DataMember] public string JumpId { get; set; } = "";
         [DataMember] public List<Folder> Folders { get; set; } = null!;
         [DataMember] public List<Session> Sessions { get; set; } = null!;
+
+        /// <summary>Folders around a session, innermost first; empty for a session that is not stored. By id, because tabs keep older copies.</summary>
+        public List<Folder> PathTo(string sessionId)
+        {
+            foreach (var s in Sessions) if (s.Id == sessionId) return new List<Folder> { this };
+            foreach (var f in Folders) { var p = f.PathTo(sessionId); if (p.Count > 0) { p.Add(this); return p; } }
+            return new List<Folder>();
+        }
 
         public Folder? ParentOf(object node)
         {
@@ -142,14 +166,14 @@ namespace NetcubeTerm.Core
         public Folder DeepClone()
         {
             var ids = new Dictionary<string, string>(); var copy = Clone(ids);
-            void Fix(Folder f) { foreach (var s in f.Sessions) if (ids.TryGetValue(s.JumpId, out var id)) s.JumpId = id; f.Folders.ForEach(Fix); }
+            void Fix(Folder f) { foreach (var s in f.Sessions) if (ids.TryGetValue(s.JumpId, out var id)) s.JumpId = id; if (ids.TryGetValue(f.JumpId, out var own)) f.JumpId = own; f.Folders.ForEach(Fix); }
             Fix(copy);
             return copy;
         }
 
         private Folder Clone(Dictionary<string, string> ids)
         {
-            var c = new Folder { Name = Name, Expanded = Expanded };
+            var c = new Folder { Name = Name, Expanded = Expanded, Username = Username, Password = Password, Domain = Domain, EnablePassword = EnablePassword, JumpId = JumpId };
             foreach (var f in Folders) c.Folders.Add(f.Clone(ids));
             foreach (var s in Sessions) { var n = s.Clone(); n.Id = ids[s.Id] = Guid.NewGuid().ToString("N"); c.Sessions.Add(n); }
             return c;
@@ -161,7 +185,7 @@ namespace NetcubeTerm.Core
     {
         public VaultData() => Init();
         [OnDeserializing] private void OnDeserializing(StreamingContext _) => Init();
-        private void Init() { Root = new Folder(); KnownHosts = new Dictionary<string, string>(); FontSize = 14; ServerRoot = ""; FtpUser = "netcube"; FtpPassword = ""; Snippets = new List<Snippet>(); FontFamily = "Cascadia Mono"; Scrollback = 20000; Opacity = 100; }
+        private void Init() { Root = new Folder(); KnownHosts = new Dictionary<string, string>(); FontSize = 14; ServerRoot = ""; FtpUser = "netcube"; FtpPassword = ""; Snippets = new List<Snippet>(); FontFamily = "Cascadia Mono"; Scrollback = 20000; Opacity = 100; LockMinutes = 15; LockWithWindows = true; }
 
         [DataMember] public Folder Root { get; set; } = null!;
         /// <summary>"host:port" → SHA-256 host key fingerprint.</summary>
@@ -177,11 +201,41 @@ namespace NetcubeTerm.Core
         [DataMember] public int Scrollback { get; set; }
         /// <summary>Of the main window, in percent.</summary>
         [DataMember] public int Opacity { get; set; }
+        /// <summary>Idle minutes before the application locks; 0 is never.</summary>
+        [DataMember] public int LockMinutes { get; set; }
+        [DataMember] public bool LockWithWindows { get; set; }
+        [DataMember] public bool CheckUpdates { get; set; }
+        [DataMember] public long LastUpdateCheck { get; set; }
         [DataMember] public string ServerRoot { get; set; } = "";
         [DataMember] public string FtpUser { get; set; } = "";
         [DataMember] public string FtpPassword { get; set; } = "";
 
         public Session? FindById(string id) => System.Linq.Enumerable.FirstOrDefault(Root.All(), s => s.Id == id);
+
+        /// <summary>Copy with everything the session takes from its folders filled in.</summary>
+        public Session Resolve(Session s) => Resolve(s, Root.PathTo(s.Id));
+
+        public static Session Resolve(Session s, List<Folder> path)
+        {
+            var c = s.Clone();
+            if (c.HasLogin)
+            {
+                var from = path.Find(f => f.Username.Length > 0);
+                if (from != null && (c.Username.Length == 0 || c.Username == from.Username))
+                {
+                    // A folder password belongs to the folder's user only.
+                    if (c.Password.Length == 0 && c.PrivateKey.Length == 0 && !c.UseAgent) c.Password = from.Password;
+                    c.Username = from.Username;
+                    if (c.Domain.Length == 0) c.Domain = from.Domain;
+                }
+                if (c.EnablePassword.Length == 0) c.EnablePassword = path.Find(f => f.EnablePassword.Length > 0)?.EnablePassword ?? "";
+            }
+            // The jump host of a folder usually lives in that folder; it must not go through itself.
+            if (!c.CanJump || c.JumpId == Session.NoJump) c.JumpId = "";
+            else if (c.JumpId.Length == 0) c.JumpId = path.Find(f => f.JumpId.Length > 0 && f.JumpId != c.Id)?.JumpId ?? "";
+            if (c.JumpId == Session.NoJump) c.JumpId = "";
+            return c;
+        }
 
         /// <summary>The saved session a login belongs to: the same one, or for an unsaved one a match by address and user.</summary>
         public Session? FindSaved(Session s)
@@ -190,8 +244,8 @@ namespace NetcubeTerm.Core
             foreach (var x in Root.All())
             {
                 if (x.Id == s.Id) return x;
-                if (match == null && x.Protocol == s.Protocol && x.Port == s.Port && x.JumpId == s.JumpId && x.Host.Equals(s.Host, StringComparison.OrdinalIgnoreCase)
-                    && (x.Username.Length == 0 || x.Username == s.Username)) match = x;
+                if (match == null && x.Protocol == s.Protocol && x.Port == s.Port && x.Host.Equals(s.Host, StringComparison.OrdinalIgnoreCase)
+                    && (x.Username.Length == 0 || x.Username == s.Username) && Resolve(x).JumpId == s.JumpId) match = x;
             }
             return match;
         }

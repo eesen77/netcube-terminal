@@ -11,6 +11,9 @@ Windows için küçük, sekmeli bağlantı yöneticisi. Oturumlar klasörlerde d
 ## Özellikler
 
 - **Oturum türleri:** SSH, SFTP, SCP, Telnet, ham TCP, seri port, RDP ve VNC (sekme içinde), yerel kabuk (PowerShell, cmd, WSL), web tarayıcı
+- **Yapılandırma yedeği:** seçilen switch, router ve güvenlik duvarlarının yapılandırmasını SSH ya da Telnet ile toplu alır, şifreli saklar, yalnızca değişen sürümü ekler ve iki sürüm arasındaki farkı renkli gösterir (Cisco, Aruba, Huawei, Comware, FortiGate, Juniper, MikroTik ya da kendi komutunuz)
+- **Klasörden devralma:** kullanıcı adı, parola, enable parolası, etki alanı ve atlama sunucusu klasöre bir kez yazılır, alttaki oturumlar kullanır
+- **Otomatik kilit:** boşta kalınca, Windows kilitlenince ya da Ctrl+Shift+L ile; bağlantılar sürer, ekran ana parolayla açılır
 - **Atlama sunucusu (Jump Host):** bağlantı bir ya da birkaç SSH sunucusunun üzerinden geçer; SSH, SFTP, SCP, Telnet, ham TCP, RDP ve VNC ile çalışır
 - **SSH tünelleri:** yerel, uzak ve SOCKS port yönlendirme; oturumla birlikte açılır
 - **SSH Agent:** Windows OpenSSH agent ve Pageant içindeki anahtarlarla giriş
@@ -27,11 +30,12 @@ Windows için küçük, sekmeli bağlantı yöneticisi. Oturumlar klasörlerde d
 - **Metin editörü:** bilgisayardaki dosyaları açar, kaydeder; seçili metni ya da tüm dosyayı satır satır terminale gönderir
 - **Şifreli oturum kayıtları:** uygulama içinde izlenir, istenirse saat damgalı düz metne aktarılır
 - **Yedekleme:** şifreli yedek alma ve geri dönme, günlük otomatik yedek (son 10)
-- **Parola hatırlama:** oturumda parola yoksa sorulur; "kaydet" işaretliyse sunucu kabul edince kasaya yazılır (SSH, SFTP, SCP, RDP, VNC)
+- **Parola hatırlama:** oturumda parola yoksa sorulur; "kaydet" işaretliyse sunucu kabul edince kasaya yazılır (SSH, SFTP, SCP, RDP, VNC); Telnet'te kayıtlı giriş kendiliğinden yazılır
 - **İçe aktarma:** MobaXterm (`.mxtsessions`, `MobaXterm.ini`) ve mRemoteNG (`confCons.xml`, parolalar dahil)
 - **Dil:** Türkçe ve İngilizce; ilk açılışta Windows diline göre seçilir, tema menüsünden değiştirilir
 - **Temalar:** Grafit, Siyah, Açık, Açık + siyah terminal, Lacivert
 - **Taramadan bağlanma:** bulunan cihazda hizmete tıklayın (SSH, RDP, Telnet, web) ya da sağ tuş menüsünü kullanın
+- **Güncelleme denetimi:** istendiğinde ya da (açılırsa) günde bir kez GitHub'daki son sürüme bakar; kendisi indirmez, kurmaz
 - **Ağ araçları:** açık portlar, ağ tarayıcı, port tarayıcı, TFTP ve FTP sunucusu
 
 ## Kısayollar
@@ -44,6 +48,7 @@ Windows için küçük, sekmeli bağlantı yöneticisi. Oturumlar klasörlerde d
 | Yazı boyutu | Ctrl + fare tekerleği |
 | Bağlantıyı aç | Ctrl + tıklama |
 | Break sinyali (seri, Telnet) | Ctrl+Shift+B |
+| Şimdi kilitle | Ctrl+Shift+L |
 | Yeni oturum | Ctrl+N |
 | Sekme değiştir / kapat | Ctrl+Tab / Ctrl+F4 (odak terminalde değilken) |
 
@@ -57,9 +62,12 @@ Windows 10 1809+ / 11 (x64) ve Edge WebView2 Runtime (Windows 11'de hazır gelir
 - Veriler `%APPDATA%\NetcubeTerm` klasöründedir. Taşınabilir kullanım için exe'nin yanına `data` adlı bir klasör açın.
 - `vault.ncv`: AES-256-GCM. Anahtar, Argon2id (64 MB, 3 tur) ile ana paroladan türetilen anahtarla sarılır. **Ana parola unutulursa veriler kurtarılamaz.**
 - `logs\*.nclog`: her kaydın anahtarı ayrıdır; değiştirme ve kesilme fark edilir. Sunucudan gelen çıktı kaydedilir; ekranda görünmeyen parolalar kayda girmez.
+- `configs\*.nclog`: cihaz yapılandırmaları, kayıtlarla aynı biçimde şifreli.
 - `backups\`: günlük otomatik yedekler. Aynı diskte durur; disk arızasına karşı "Yedek al" ile başka yere de kopyalayın.
 - SSH sunucu anahtarları ilk bağlantıda onaylatılır, değişirse uyarı verilir.
-- Kasa açıkken veriler bellekte çözülmüş durur.
+- Kasa açıkken veriler bellekte çözülmüş durur. Otomatik kilit yalnızca ekranı korur; bağlantılar sürdüğü için veriler bellekte kalır.
+- Yapılandırma yedeği yalnızca okuma komutları gönderir. Aynı giriş üç kez reddedilirse hesap kilitlenmesin diye durur.
+- Program kendiliğinden hiçbir yere bağlanmaz; güncelleme denetimi varsayılan olarak kapalıdır ve GitHub'a kişisel bilgi göndermez.
 - Tüneller bu bilgisayarda yalnızca 127.0.0.1 üzerinde dinler.
 - TFTP, FTP, Telnet, ham TCP ve VNC şifresizdir; yalnızca güvenilen ağda ya da atlama sunucusu üzerinden kullanın.
 

@@ -21,6 +21,7 @@ namespace NetcubeTerm.Views
             var c = s.Clone();
             // Another tab may have stored the login since this one was opened.
             if (App.Vault.Data.FindSaved(s) is { } saved && saved.Id == s.Id) { c.Username = saved.Username; c.Password = saved.Password; }
+            c = App.Vault.Data.Resolve(c); // what the folder provides
             bool needPassword = c.PrivateKey.Length == 0 && (_rejected || c.Password.Length == 0 && !c.UseAgent);
             if ((c.Username.Length == 0 && c.Protocol != Protocol.Vnc || needPassword) && !Ask(c, needPassword)) return null;
             return _current = c;

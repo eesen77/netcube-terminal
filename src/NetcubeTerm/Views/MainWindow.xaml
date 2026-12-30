@@ -19,8 +19,8 @@
         <Button x:Name="MonitorButton" Style="{StaticResource IconButton}" Content="&#xE95E;" AutomationProperties.Name="{v:Tr 'Erişim denetimi'}" Click="MonitorClick"/>
         <Button x:Name="BackupButton" Style="{StaticResource IconButton}" Content="&#xE8C8;" ToolTip="{v:Tr 'Yedekle, geri yükle, içe aktar'}" AutomationProperties.Name="{v:Tr 'Yedekle ve içe aktar'}" Click="BackupClick"/>
         <Button x:Name="ThemeButton" Style="{StaticResource IconButton}" Content="&#xE790;" ToolTip="{v:Tr 'Tema ve görünüm'}" AutomationProperties.Name="{v:Tr 'Tema'}" Click="ThemeClick"/>
-        <Button Style="{StaticResource IconButton}" Content="&#xE72E;" ToolTip="{v:Tr 'Ana parolayı değiştir'}" AutomationProperties.Name="{v:Tr 'Ana parolayı değiştir'}" Click="ChangePasswordClick"/>
-        <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/>
+        <Button Style="{StaticResource IconButton}" Content="&#xE72E;" ToolTip="{v:Tr 'Kilitle ya da ana parolayı değiştir'}" AutomationProperties.Name="{v:Tr 'Kilit'}" Click="LockClick"/>
+        <Button x:Name="VersionText" DockPanel.Dock="Right" Style="{StaticResource IconButton}" FontFamily="Segoe UI" Padding="0,7" Foreground="{DynamicResource Muted}" FontSize="11" ToolTip="{v:Tr 'Sürüm ve güncelleme'}" AutomationProperties.Name="{v:Tr 'Sürüm ve güncelleme'}" Click="VersionClick"/>
       </DockPanel>
       <TreeView x:Name="Tree" Margin="4,0" AllowDrop="True" AutomationProperties.Name="{v:Tr 'Oturum ağacı'}" KeyDown="TreeKeyDown" DragOver="TreeDragOver" Drop="TreeDrop"
                 PreviewMouseLeftButtonDown="TreeMouseDown" PreviewMouseMove="TreeMouseMove" PreviewMouseRightButtonDown="TreeRightDown" MouseDoubleClick="TreeDoubleClick"/>

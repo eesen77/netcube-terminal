@@ -50,7 +50,7 @@ namespace NetcubeTerm.Views
         {
             InitializeComponent();
             Title = WelcomeName.Text = Brand.Name;
-            VersionText.Text = "v" + Brand.Version;
+            VersionText.Content = "v" + Brand.Version;
             Logo.Source = System.Windows.Media.Imaging.BitmapDecoder.Create(new Uri("pack://application:,,,/Assets/app.ico"),
                 System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames.OrderByDescending(f => f.PixelWidth).First();
             Strip.ItemsSource = _tabs;
@@ -59,6 +59,7 @@ namespace NetcubeTerm.Views
             PreviewKeyDown += OnShortcut;
             SourceInitialized += (_, _) => { System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle)!.AddHook(KeepLayered); ApplyOpacity(App.Vault.Data.Opacity); };
             Closing += OnClosing;
+            Loaded += (_, _) => { if (App.Vault.Data.CheckUpdates && DateTime.UtcNow.Ticks - App.Vault.Data.LastUpdateCheck > TimeSpan.FromHours(20).Ticks) CheckUpdate(false); };
             RebuildTree();
             _monitor.Tick += (_, _) => CheckHosts();
             ApplyMonitor(); ApplyLayout();
@@ -136,7 +137,7 @@ namespace NetcubeTerm.Views
         private void NewSession(Session template)
         {
             var target = TargetFolder;
-            var d = new SessionDialog(template, Tr("Yeni oturum"));
+            var d = new SessionDialog(template, Tr("Yeni oturum"), target);
             if (d.ShowDialog() != true) return;
             target.Sessions.Add(d.Result); target.Expanded = true;
             Changed(d.Result);
@@ -210,6 +211,7 @@ namespace NetcubeTerm.Views
                     if (s.Protocol == Protocol.Ssh) Add(Tr("SFTP ile aç"), () => AddTab(new SftpTab(s)));
                     if (s.Protocol == Protocol.Ssh) Add(Tr("SCP ile dosya aktar"), () => AddTab(new ScpTab(s)));
                 }
+                if (node is Folder settings) Add(Tr("Klasör ayarları (ortak giriş, atlama sunucusu)…"), () => { if (new FolderDialog(settings).ShowDialog() == true) Changed(settings); });
                 Add(node is Folder ? Tr("Yeniden adlandır") : Tr("Düzenle"), () => EditNode(node), "F2");
                 Add(Tr("Çoğalt"), () => DuplicateNode(node));
                 Add(Tr("Sil"), () => DeleteNode(node), "Del");
@@ -268,7 +270,7 @@ namespace NetcubeTerm.Views
         /// <summary>Opens a scanned host, preferring a saved session for it because that one has the credentials.</summary>
         private void OpenFound(Session found)
         {
-            Open(Root.All().FirstOrDefault(s => s.Protocol == found.Protocol && s.JumpId.Length == 0 && s.Port == found.Port
+            Open(Root.All().FirstOrDefault(s => s.Protocol == found.Protocol && App.Vault.Data.Resolve(s).JumpId.Length == 0 && s.Port == found.Port
                 && string.Equals(s.Host.TrimEnd('/'), found.Host.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)) ?? found);
         }
 
@@ -444,7 +446,7 @@ namespace NetcubeTerm.Views
                 menu.Items.Add(m);
             }
             menu.Items.Add(new Separator());
-            var more = new MenuItem { Header = Tr("Yazı tipi, geçmiş, saydamlık…") };
+            var more = new MenuItem { Header = Tr("Ayarlar: yazı tipi, saydamlık, otomatik kilit…") };
             more.Click += (_, _) =>
             {
                 if (new AppearanceWindow(ApplyOpacity).ShowDialog() == true)
@@ -563,7 +565,7 @@ namespace NetcubeTerm.Views
             _checking = true;
             try
             {
-                    await NetTools.ForEach(Root.All().ToList(), 16, default, async s =>
+                    await NetTools.ForEach(Root.All().Select(App.Vault.Data.Resolve).ToList(), 16, default, async s =>
                 {
                     var h = await NetTools.Check(s).ConfigureAwait(false);
                     _ = Dispatcher.BeginInvoke(new Action(() => { _health[s.Id] = h; PaintDot(s.Id); }));
@@ -581,6 +583,9 @@ namespace NetcubeTerm.Views
         {
             var menu = new ContextMenu { PlacementTarget = ToolsButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
             void Add(string text, Func<TabView> tab) { var m = new MenuItem { Header = text }; m.Click += (_, _) => AddTab(tab()); menu.Items.Add(m); }
+            var configs = new MenuItem { Header = Tr("Yapılandırma yedeği") };
+            configs.Click += (_, _) => { if (_tabs.FirstOrDefault(t => t.View is ConfigTab) is { } open) Strip.SelectedItem = open; else AddTab(new ConfigTab((s, store) => AddTab(new ConfigHistoryTab(s, store)))); };
+            menu.Items.Add(configs);
             Add(Tr("Açık portları listele"), () => new OpenPortsTab());
             Add(Tr("Ağ tarayıcı"), () => new NetworkScanTab(h => AddTab(new PortScanTab(h)), NewSession, OpenFound));
             Add(Tr("Port tarayıcı"), () => new PortScanTab());
@@ -619,6 +624,7 @@ namespace NetcubeTerm.Views
                 Strip.SelectedIndex = (Strip.SelectedIndex + step) % _tabs.Count;
             }
             else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F4 && Strip.SelectedItem is TabEntry t) CloseTab(t);
+            else if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.L) LockScreen.Lock();
             // Ctrl+N belongs to the shell (next command) while a terminal has the focus.
             else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.N && !Host.IsKeyboardFocusWithin) NewSession();
             else if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key >= Key.D1 && e.Key <= Key.D9 && e.Key - Key.D1 < App.Vault.Data.Snippets.Count) Send(App.Vault.Data.Snippets[e.Key - Key.D1]);
@@ -652,7 +658,43 @@ namespace NetcubeTerm.Views
             else AddTab(new LogsTab(l => AddTab(new LogViewTab(l, ZoomBy))));
         }
 
-        private void ChangePasswordClick(object sender, RoutedEventArgs e)
+        private void LockClick(object sender, RoutedEventArgs e)
+        {
+            var menu = new ContextMenu { PlacementTarget = (Button)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
+            var now = new MenuItem { Header = Tr("Şimdi kilitle"), InputGestureText = "Ctrl+Shift+L" }; now.Click += (_, _) => LockScreen.Lock(); menu.Items.Add(now);
+            var change = new MenuItem { Header = Tr("Ana parolayı değiştir") }; change.Click += (_, _) => ChangePassword(); menu.Items.Add(change);
+            menu.IsOpen = true;
+        }
+
+        // ---- Updates ----
+
+        private void VersionClick(object sender, RoutedEventArgs e)
+        {
+            var data = App.Vault.Data; var menu = new ContextMenu { PlacementTarget = VersionText, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
+            void Add(string text, Action act, string mark = "") { var m = new MenuItem { Header = text, InputGestureText = mark }; m.Click += (_, _) => act(); menu.Items.Add(m); }
+            Add(Tr("Yeni sürüm var mı?"), () => CheckUpdate(true));
+            Add(Tr("Günde bir kez kendiliğinden bak"), () => { data.CheckUpdates = !data.CheckUpdates; App.SaveVault(); }, data.CheckUpdates ? "✓" : "");
+            Add(Tr("İndirme sayfasını aç"), OpenDownloads);
+            menu.IsOpen = true;
+        }
+
+        private static void OpenDownloads() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Updates.Page) { UseShellExecute = true });
+
+        private async void CheckUpdate(bool asked)
+        {
+            try
+            {
+                var next = await Updates.CheckAsync(Brand.Version);
+                App.Vault.Data.LastUpdateCheck = DateTime.UtcNow.Ticks;
+                if (next != null) { VersionText.Content = "↑ " + next; VersionText.ToolTip = TrF($"Yeni sürüm var: {next}"); VersionText.Foreground = Ui.Brush("Accent"); }
+                if (!asked) return;
+                if (next == null) Ui.Info(TrF($"En yeni sürümü kullanıyorsunuz ({Brand.Version})."));
+                else if (Ui.Confirm(TrF($"Yeni sürüm var: {next}. İndirme sayfası açılsın mı?"))) OpenDownloads();
+            }
+            catch (Exception x) { if (asked) Ui.Error(Tr("Güncelleme denetlenemedi: ") + x.Message); }
+        }
+
+        private void ChangePassword()
         {
             string title = Tr("Ana parolayı değiştir");
             if (Ui.Prompt(title, Tr("Mevcut ana parola:"), secret: true) is not { } old) return;

@@ -22,18 +22,22 @@ namespace NetcubeTerm.Views
         private List<SshClient> _hops = new();
         private bool _disposed;
 
+        /// <summary>Never asks anything: what is not stored or not trusted yet is an error. For jobs over many devices.</summary>
+        public bool Unattended;
+
         /// <summary>Why the last forwarded connection failed; the target itself only sees a closed socket.</summary>
         public string? Error { get; private set; }
 
         /// <summary>Jump hosts of a session, outermost first.</summary>
         public static List<Session> Hops(Session s, VaultData data)
         {
+            string JumpOf(Session x) => data.Resolve(x).JumpId;
             var hops = new List<Session>(); var seen = new HashSet<string> { s.Id };
-            for (var id = s.JumpId; id.Length > 0;)
+            for (var id = JumpOf(s); id.Length > 0;)
             {
                 var hop = data.FindById(id) ?? throw new InvalidDataException(Tr("Atlama sunucusu oturumu silinmiş. Oturum ayarından yenisini seçin."));
                 if (!seen.Add(id)) throw new InvalidDataException(Tr("Atlama sunucuları birbirini gösteriyor (döngü)."));
-                hops.Insert(0, hop); id = hop.JumpId;
+                hops.Insert(0, hop); id = JumpOf(hop);
             }
             return hops;
         }
@@ -89,12 +93,12 @@ namespace NetcubeTerm.Views
             return ("127.0.0.1", (int)f.BoundPort);
         }
 
-        private static async Task<T> Dial<T>(Session s, (string Host, int Port) at, Login login, Func<ConnectionInfo, T> make) where T : BaseClient
+        private async Task<T> Dial<T>(Session s, (string Host, int Port) at, Login login, Func<ConnectionInfo, T> make) where T : BaseClient
         {
-            var full = login.Get(s) ?? throw new OperationCanceledException(Tr("Bağlantı iptal edildi."));
+            var full = Unattended ? Stored(s) : login.Get(s) ?? throw new OperationCanceledException(Tr("Bağlantı iptal edildi."));
             var ui = Application.Current.Dispatcher;
             // The same private address can be a different device behind another jump host.
-            var id = s.JumpId.Length > 0 && App.Vault.Data.FindById(s.JumpId) is { } jump ? $"{s.HostKeyId} ← {jump.HostKeyId}" : s.HostKeyId;
+            var id = full.JumpId.Length > 0 && App.Vault.Data.FindById(full.JumpId) is { } jump ? $"{s.HostKeyId} ← {jump.HostKeyId}" : s.HostKeyId;
             for (; ; )
             {
                 T? client = null;
@@ -102,7 +106,7 @@ namespace NetcubeTerm.Views
                 {
                     await Task.Run(() =>
                     {
-                        client = make(SshSupport.CreateInfo(full, at, (text, echo) => ui.Invoke(() => Ui.Prompt(s.DisplayName, text, secret: !echo))));
+                        client = make(SshSupport.CreateInfo(full, at, (text, echo) => Unattended ? null : ui.Invoke(() => Ui.Prompt(s.DisplayName, text, secret: !echo))));
                         SshSupport.Connect(client, id, TerminalTab.KnownHost);
                     });
                     login.Accepted();
@@ -111,11 +115,21 @@ namespace NetcubeTerm.Views
                 catch (Exception e)
                 {
                     if (client != null) _ = Task.Run(client.Dispose);
+                    if (Unattended && e is HostKeyException) throw new IOException(Tr("Sunucu anahtarı henüz onaylanmamış ya da değişmiş. Oturumu bir kez elle açın."), e);
                     if (e is HostKeyException k) { if (Ui.TrustHostKey(k)) continue; throw new OperationCanceledException(Tr("Sunucu anahtarı reddedildi.")); }
                     if (e is SshAuthenticationException) login.Rejected();
                     throw;
                 }
             }
+        }
+
+        /// <summary>The session with its stored credentials; an error when they are incomplete.</summary>
+        public static Session Stored(Session s)
+        {
+            var c = App.Vault.Data.Resolve(s);
+            if (c.Username.Length == 0 && c.Protocol != Protocol.Telnet || c.Password.Length == 0 && c.PrivateKey.Length == 0 && !c.UseAgent)
+                throw new InvalidOperationException(Tr("Kullanıcı adı ya da parola kayıtlı değil (oturumda veya klasörde)."));
+            return c;
         }
 
         private void Close()
